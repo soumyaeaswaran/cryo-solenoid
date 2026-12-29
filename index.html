@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Phase 1 of a responsive 2D vehicle driving game."
+    />
+    <title>Cryo Solenoid - Vehicle Run</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="game-header">
+        <div>
+          <p class="eyebrow">PHASE 1</p>
+          <h1>Vehicle Run</h1>
+        </div>
+        <button id="pauseButton" class="button button--secondary" type="button">
+          Pause
+        </button>
+      </header>
+
+      <section class="game-panel" aria-label="Vehicle game">
+        <canvas id="gameCanvas" width="900" height="520">
+          Your browser does not support canvas.
+        </canvas>
+
+        <div id="startOverlay" class="overlay">
+          <div class="overlay__card">
+            <p class="eyebrow">CRYO CIRCUIT</p>
+            <h2>Ready to drive?</h2>
+            <p>Dodge the traffic and keep the run alive.</p>
+            <button id="startButton" class="button" type="button">Start run</button>
+          </div>
+        </div>
+
+        <div id="gameOverOverlay" class="overlay overlay--hidden">
+          <div class="overlay__card">
+            <p class="eyebrow">RUN ENDED</p>
+            <h2 id="finalScore">Score: 0</h2>
+            <p id="bestScore">Best: 0</p>
+            <button id="restartButton" class="button" type="button">Run again</button>
+          </div>
+        </div>
+
+        <div class="hud" aria-live="polite">
+          <div class="hud__item">
+            <span>Score</span>
+            <strong id="scoreValue">0</strong>
+          </div>
+          <div class="hud__item">
+            <span>Best</span>
+            <strong id="bestValue">0</strong>
+          </div>
+          <div class="hud__item">
+            <span>Speed</span>
+            <strong id="speedValue">1.0x</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls" aria-label="Game controls">
+        <p><strong>Controls:</strong> Arrow keys or WASD to steer</p>
+        <div class="controls__buttons">
+          <button class="control-button" data-direction="left" type="button" aria-label="Steer left">
+            &#8592;
+          </button>
+          <button class="control-button" data-direction="right" type="button" aria-label="Steer right">
+            &#8594;
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script src="js/game.js"></script>
+  </body>
+</html>
