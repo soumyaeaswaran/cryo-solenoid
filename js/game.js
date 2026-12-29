@@ -35,6 +35,10 @@
   };
 
   const traffic = [];
+  const solenoids = [
+    { x: 242, y: 155, activated: false, activationTime: 0, radius: 34 },
+    { x: 658, y: 310, activated: false, activationTime: 0, radius: 34 },
+  ];
   const steeringKeys = { left: false, right: false };
   let animationId = null;
   let lastTime = 0;
@@ -146,6 +150,10 @@
     pulse.activeTime = 0;
     pulse.cooldownRemaining = 0;
     pulse.radius = 0;
+    solenoids.forEach((machine) => {
+      machine.activated = false;
+      machine.activationTime = 0;
+    });
     pulseStatus.textContent = "Ready";
     pulseStatusContainer.classList.remove("is-cooling");
     updateHud();
@@ -198,6 +206,14 @@
     pulse.activeTime = pulse.duration;
     pulse.cooldownRemaining = pulse.cooldown;
     pulse.radius = 12;
+    solenoids.forEach((machine) => {
+      const distance = Math.hypot(machine.x - car.x, machine.y - car.y);
+      if (distance <= pulse.radius + 300) {
+        machine.activated = true;
+        machine.activationTime = 2.2;
+        score += 50;
+      }
+    });
     traffic.forEach((vehicle) => {
       const distance = Math.hypot(vehicle.x - car.x, vehicle.y - car.y);
       if (distance < 300) {
@@ -233,6 +249,11 @@
     if (pulse.cooldownRemaining > 0) {
       pulse.cooldownRemaining = Math.max(0, pulse.cooldownRemaining - delta);
     }
+    solenoids.forEach((machine) => {
+      if (machine.activationTime > 0) {
+        machine.activationTime = Math.max(0, machine.activationTime - delta);
+      }
+    });
     pulseStatus.textContent =
       pulse.cooldownRemaining > 0 ? `${pulse.cooldownRemaining.toFixed(1)}s` : "Ready";
     pulseStatusContainer.classList.toggle("is-cooling", pulse.cooldownRemaining > 0);
@@ -503,6 +524,48 @@
     context.restore();
   }
 
+  function drawSolenoid(machine) {
+    const active = machine.activationTime > 0;
+    context.save();
+    context.translate(machine.x, machine.y);
+
+    context.fillStyle = "#020811aa";
+    context.beginPath();
+    context.ellipse(0, 37, 42, 10, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.shadowBlur = effectsEnabled && active ? 30 : 8;
+    context.shadowColor = active ? "#55efff" : "#277b96";
+    context.fillStyle = active ? "#6ff5ff" : "#123f56";
+    context.strokeStyle = active ? "#c4ffff" : "#55efff";
+    context.lineWidth = active ? 3 : 2;
+    context.beginPath();
+    context.roundRect(-machine.radius, -24, machine.radius * 2, 48, 12);
+    context.fill();
+    context.stroke();
+
+    context.shadowBlur = active && effectsEnabled ? 22 : 0;
+    context.fillStyle = active ? "#efffff" : "#55efff";
+    context.beginPath();
+    context.arc(0, 0, active ? 15 : 10, 0, Math.PI * 2);
+    context.fill();
+
+    context.shadowBlur = 0;
+    context.fillStyle = "#071829";
+    context.fillRect(-machine.radius + 8, -12, 12, 24);
+    context.fillRect(machine.radius - 20, -12, 12, 24);
+
+    if (active) {
+      context.globalAlpha = Math.min(1, machine.activationTime);
+      context.strokeStyle = "#55efff";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(0, 0, machine.radius + 13 + (2.2 - machine.activationTime) * 18, 0, Math.PI * 2);
+      context.stroke();
+    }
+    context.restore();
+  }
+
   function drawMagneticPulse() {
     if (pulse.activeTime <= 0) return;
 
@@ -531,6 +594,7 @@
     context.save();
     context.translate(-camera.x, -camera.y);
     drawRoad();
+    solenoids.forEach(drawSolenoid);
     traffic.forEach((vehicle) => drawCar(vehicle, vehicle.color, "#152536"));
     drawFuturisticVehicle();
     drawMagneticPulse();
