@@ -37,6 +37,20 @@
   let elapsed = 0;
   let roadOffset = 0;
 
+  const crystals = [
+    { x: 58, y: 92, scale: 1.1, hue: 185 },
+    { x: 112, y: 238, scale: 0.72, hue: 202 },
+    { x: 42, y: 410, scale: 0.9, hue: 178 },
+    { x: 842, y: 118, scale: 1.05, hue: 194 },
+    { x: 790, y: 296, scale: 0.78, hue: 180 },
+    { x: 858, y: 432, scale: 1.18, hue: 205 },
+  ];
+  const frostParticles = Array.from({ length: 45 }, (_, index) => ({
+    x: (index * 79 + 37) % world.width,
+    y: (index * 131 + 19) % world.height,
+    radius: 0.7 + (index % 4) * 0.45,
+  }));
+
   bestValue.textContent = best;
 
   function readBestScore() {
@@ -172,18 +186,96 @@
     speedValue.textContent = `${(speed / 310).toFixed(1)}x`;
   }
 
-  function drawRoad() {
-    context.fillStyle = "#07111d";
+  function drawCrystal(x, y, scale, hue) {
+    context.save();
+    context.translate(x, y);
+    context.scale(scale, scale);
+    context.shadowBlur = 24;
+    context.shadowColor = `hsl(${hue} 100% 62%)`;
+
+    const gradient = context.createLinearGradient(-22, -48, 24, 48);
+    gradient.addColorStop(0, `hsla(${hue} 100% 86% / 0.95)`);
+    gradient.addColorStop(0.42, `hsla(${hue} 100% 57% / 0.55)`);
+    gradient.addColorStop(1, `hsla(${hue} 100% 35% / 0.16)`);
+    context.fillStyle = gradient;
+    context.beginPath();
+    context.moveTo(0, -52);
+    context.lineTo(24, -12);
+    context.lineTo(17, 42);
+    context.lineTo(-15, 50);
+    context.lineTo(-25, -5);
+    context.closePath();
+    context.fill();
+
+    context.strokeStyle = `hsla(${hue} 100% 86% / 0.78)`;
+    context.lineWidth = 2;
+    context.stroke();
+    context.beginPath();
+    context.moveTo(0, -52);
+    context.lineTo(-2, 50);
+    context.moveTo(-25, -5);
+    context.lineTo(24, -12);
+    context.stroke();
+    context.restore();
+  }
+
+  function drawFrozenStorage() {
+    const background = context.createLinearGradient(0, 0, 0, world.height);
+    background.addColorStop(0, "#04101f");
+    background.addColorStop(0.55, "#081e37");
+    background.addColorStop(1, "#020811");
+    context.fillStyle = background;
     context.fillRect(0, 0, world.width, world.height);
 
-    context.fillStyle = "#172538";
+    context.fillStyle = "#092846";
+    context.fillRect(0, 0, 170, world.height);
+    context.fillRect(world.width - 170, 0, 170, world.height);
+
+    context.fillStyle = "#35dfff";
+    context.shadowBlur = 16;
+    context.shadowColor = "#35dfff";
+    context.fillRect(12, 0, 4, world.height);
+    context.fillRect(world.width - 16, 0, 4, world.height);
+    context.shadowBlur = 0;
+
+    context.fillStyle = "#163f66";
+    for (let y = 28; y < world.height; y += 94) {
+      context.fillRect(24, y, 118, 8);
+      context.fillRect(world.width - 142, y, 118, 8);
+    }
+
+    crystals.forEach((crystal) => {
+      drawCrystal(crystal.x, crystal.y, crystal.scale, crystal.hue);
+    });
+
+    context.fillStyle = "#bff8ff";
+    frostParticles.forEach((particle) => {
+      context.globalAlpha = 0.25 + (particle.radius % 1) * 0.35;
+      context.beginPath();
+      context.arc(particle.x, particle.y + roadOffset * 0.12, particle.radius, 0, Math.PI * 2);
+      context.fill();
+    });
+    context.globalAlpha = 1;
+  }
+
+  function drawRoad() {
+    drawFrozenStorage();
+
+    const roadGradient = context.createLinearGradient(road.left, 0, road.right, 0);
+    roadGradient.addColorStop(0, "#07182b");
+    roadGradient.addColorStop(0.5, "#102b43");
+    roadGradient.addColorStop(1, "#07182b");
+    context.fillStyle = roadGradient;
     context.fillRect(road.left, 0, road.width, world.height);
 
-    context.fillStyle = "#e4edf3";
-    context.fillRect(road.left - 8, 0, 8, world.height);
-    context.fillRect(road.right, 0, 8, world.height);
+    context.fillStyle = "#91efff";
+    context.shadowBlur = 18;
+    context.shadowColor = "#58eaff";
+    context.fillRect(road.left - 7, 0, 7, world.height);
+    context.fillRect(road.right, 0, 7, world.height);
+    context.shadowBlur = 0;
 
-    context.fillStyle = "#ffffff52";
+    context.fillStyle = "#91efff66";
     for (let y = -80 + roadOffset; y < world.height + 80; y += 80) {
       context.fillRect(road.left + road.width / 3 - 3, y, 6, 42);
       context.fillRect(road.left + (road.width * 2) / 3 - 3, y, 6, 42);

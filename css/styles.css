@@ -1,10 +1,10 @@
 :root {
   color-scheme: dark;
   --ink: #f3f8ff;
-  --muted: #95a8bc;
-  --panel: #101c2b;
-  --accent: #35d0ba;
-  --accent-dark: #167f78;
+  --muted: #91b3cf;
+  --panel: #0a1d35;
+  --accent: #55efff;
+  --accent-dark: #1f86ac;
   --danger: #ff6b7a;
 }
 
@@ -20,9 +20,9 @@ body {
   padding: 24px;
   color: var(--ink);
   background:
-    radial-gradient(circle at 15% 20%, #183951 0, transparent 32%),
-    radial-gradient(circle at 85% 80%, #12372f 0, transparent 30%),
-    #07111d;
+    radial-gradient(circle at 15% 20%, #164d72 0, transparent 34%),
+    radial-gradient(circle at 85% 78%, #153f71 0, transparent 32%),
+    linear-gradient(145deg, #020812, #07172b 55%, #020912);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -61,17 +61,17 @@ h1 {
 .game-panel {
   position: relative;
   overflow: hidden;
-  border: 1px solid #29435e;
+  border: 1px solid #3b79a2;
   border-radius: 18px;
-  background: #091522;
-  box-shadow: 0 24px 70px #0008;
+  background: #07172b;
+  box-shadow: 0 24px 70px #000b, 0 0 38px #32c8ff24;
 }
 
 canvas {
   display: block;
   width: 100%;
   aspect-ratio: 900 / 520;
-  background: #07111d;
+  background: #061326;
 }
 
 .hud {
@@ -87,9 +87,10 @@ canvas {
 .hud__item {
   min-width: 92px;
   padding: 8px 12px;
-  border: 1px solid #ffffff26;
+  border: 1px solid #75defb44;
   border-radius: 10px;
-  background: #07111dcc;
+  background: #06172bd9;
+  box-shadow: inset 0 0 18px #3edfff12;
   backdrop-filter: blur(8px);
 }
 
@@ -115,7 +116,7 @@ canvas {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: #07111dbd;
+  background: #020914d1;
   backdrop-filter: blur(5px);
   transition: opacity 160ms ease, visibility 160ms ease;
 }
@@ -129,11 +130,11 @@ canvas {
 .overlay__card {
   width: min(390px, 100%);
   padding: 30px;
-  border: 1px solid #ffffff26;
+  border: 1px solid #75defb44;
   border-radius: 18px;
-  background: #101c2be8;
+  background: #0a1d35ed;
   text-align: center;
-  box-shadow: 0 16px 45px #0008;
+  box-shadow: 0 16px 45px #000a, 0 0 34px #35dfff20;
 }
 
 .overlay__card h2 {
@@ -148,8 +149,9 @@ canvas {
 .button,
 .control-button {
   border: 0;
-  color: #041512;
+  color: #03121f;
   background: var(--accent);
+  box-shadow: 0 0 18px #55efff55;
   font: inherit;
   font-weight: 800;
   cursor: pointer;
@@ -163,13 +165,14 @@ canvas {
 
 .button--secondary {
   color: var(--ink);
-  border: 1px solid #ffffff26;
-  background: #101c2b;
+  border: 1px solid #75defb44;
+  background: #0a1d35;
+  box-shadow: none;
 }
 
 .button:hover,
 .control-button:hover {
-  background: #64e7d4;
+  background: #9af7ff;
   transform: translateY(-1px);
 }
 
