@@ -6,6 +6,8 @@
   const scoreValue = document.getElementById("scoreValue");
   const bestValue = document.getElementById("bestValue");
   const speedValue = document.getElementById("speedValue");
+  const pulseStatus = document.getElementById("pulseStatus");
+  const pulseStatusContainer = pulseStatus.closest(".pulse-status");
   const startOverlay = document.getElementById("startOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const finalScore = document.getElementById("finalScore");
@@ -43,6 +45,13 @@
   let speed = 310;
   let elapsed = 0;
   let roadOffset = 0;
+  const pulse = {
+    activeTime: 0,
+    cooldownRemaining: 0,
+    duration: 0.75,
+    cooldown: 6,
+    radius: 0,
+  };
   const camera = { x: 0, y: 0 };
   const cameraBounds = { horizontal: 82, vertical: 18 };
   const levelConfig = {
@@ -134,6 +143,11 @@
     spawnTimer = 0.35;
     roadOffset = 0;
     lastTime = 0;
+    pulse.activeTime = 0;
+    pulse.cooldownRemaining = 0;
+    pulse.radius = 0;
+    pulseStatus.textContent = "Ready";
+    pulseStatusContainer.classList.remove("is-cooling");
     updateHud();
   }
 
@@ -178,6 +192,20 @@
     car.targetX = lanes[car.lane];
   }
 
+  function activateMagneticPulse() {
+    if (gameState !== "running" || pulse.cooldownRemaining > 0) return;
+
+    pulse.activeTime = pulse.duration;
+    pulse.cooldownRemaining = pulse.cooldown;
+    pulse.radius = 12;
+    traffic.forEach((vehicle) => {
+      const distance = Math.hypot(vehicle.x - car.x, vehicle.y - car.y);
+      if (distance < 300) {
+        vehicle.y -= 150;
+      }
+    });
+  }
+
   function spawnTraffic() {
     const availableLanes = lanes.slice();
     const lane = availableLanes[Math.floor(Math.random() * availableLanes.length)];
@@ -198,6 +226,16 @@
     speed = Math.min(760, level.baseSpeed + elapsed * level.speedGain);
     roadOffset = (roadOffset + speed * delta) % 80;
     spawnTimer -= delta;
+    if (pulse.activeTime > 0) {
+      pulse.activeTime = Math.max(0, pulse.activeTime - delta);
+      pulse.radius += delta * 520;
+    }
+    if (pulse.cooldownRemaining > 0) {
+      pulse.cooldownRemaining = Math.max(0, pulse.cooldownRemaining - delta);
+    }
+    pulseStatus.textContent =
+      pulse.cooldownRemaining > 0 ? `${pulse.cooldownRemaining.toFixed(1)}s` : "Ready";
+    pulseStatusContainer.classList.toggle("is-cooling", pulse.cooldownRemaining > 0);
 
     if (spawnTimer <= 0) {
       spawnTraffic();
@@ -465,6 +503,28 @@
     context.restore();
   }
 
+  function drawMagneticPulse() {
+    if (pulse.activeTime <= 0) return;
+
+    const progress = 1 - pulse.activeTime / pulse.duration;
+    context.save();
+    context.translate(car.x, car.y);
+    context.globalAlpha = Math.max(0, 1 - progress);
+    context.strokeStyle = "#aafaff";
+    context.lineWidth = 5 - progress * 3;
+    context.shadowBlur = effectsEnabled ? 28 : 0;
+    context.shadowColor = "#55efff";
+    context.beginPath();
+    context.arc(0, 0, pulse.radius, 0, Math.PI * 2);
+    context.stroke();
+    context.strokeStyle = "#55efff";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(0, 0, pulse.radius * 0.72, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
+
   function draw() {
     context.fillStyle = "#020811";
     context.fillRect(0, 0, world.width, world.height);
@@ -473,6 +533,7 @@
     drawRoad();
     traffic.forEach((vehicle) => drawCar(vehicle, vehicle.color, "#152536"));
     drawFuturisticVehicle();
+    drawMagneticPulse();
     context.restore();
   }
 
@@ -504,7 +565,7 @@
     }
     if (key === " " && pressed) {
       event.preventDefault();
-      togglePause();
+      activateMagneticPulse();
     }
   }
 

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Phase 5 futuristic frozen storage vehicle game."
+      content="Phase 6 magnetic pulse vehicle game."
     />
     <title>Cryo Solenoid - Vehicle Run</title>
     <link rel="stylesheet" href="css/styles.css" />
@@ -14,7 +14,7 @@
     <main class="game-shell">
       <header class="game-header">
         <div>
-          <p class="eyebrow">PHASE 5 · MAIN MENU</p>
+          <p class="eyebrow">PHASE 6 · MAGNETIC PULSE</p>
           <h1>Vehicle Run</h1>
         </div>
         <button id="pauseButton" class="button button--secondary" type="button">
@@ -65,7 +65,8 @@
               <ul class="instruction-list">
                 <li>Use <strong>← / →</strong> or <strong>A / D</strong> to steer.</li>
                 <li>Use on-screen arrows for touch controls.</li>
-                <li>Press <strong>Space</strong> or Pause to pause the run.</li>
+                <li>Press <strong>Space</strong> to activate the magnetic pulse.</li>
+                <li>Use the <strong>Pause</strong> button to pause the run.</li>
                 <li>Dodge traffic and survive for a higher score.</li>
               </ul>
               <button class="button button--secondary menu-back" type="button">Back</button>
@@ -109,11 +110,15 @@
             <span>Speed</span>
             <strong id="speedValue">1.0x</strong>
           </div>
+          <div class="hud__item pulse-status">
+            <span>Magnetic pulse</span>
+            <strong id="pulseStatus">Ready</strong>
+          </div>
         </div>
       </section>
 
       <section class="controls" aria-label="Game controls">
-        <p><strong>Controls:</strong> Arrow keys or WASD to steer</p>
+        <p><strong>Controls:</strong> Arrow keys or WASD to steer · Space for magnetic pulse</p>
         <div class="controls__buttons">
           <button class="control-button" data-direction="left" type="button" aria-label="Steer left">
             &#8592;

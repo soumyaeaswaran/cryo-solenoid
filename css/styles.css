@@ -110,6 +110,20 @@ canvas {
   font-size: 1.15rem;
 }
 
+.pulse-status {
+  margin-left: auto;
+  min-width: 128px;
+  border-color: #55efff66;
+}
+
+.pulse-status strong {
+  color: var(--accent);
+}
+
+.pulse-status.is-cooling strong {
+  color: #91a9bd;
+}
+
 .overlay {
   position: absolute;
   inset: 0;
@@ -339,6 +353,10 @@ canvas {
 
   .hud__item strong {
     font-size: 1rem;
+  }
+
+  .pulse-status {
+    min-width: 0;
   }
 
   .controls {
