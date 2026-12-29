@@ -25,6 +25,11 @@
   const cameraSetting = document.getElementById("cameraSetting");
   const effectsSetting = document.getElementById("effectsSetting");
   const audioSetting = document.getElementById("audioSetting");
+  const resumeButton = document.getElementById("resumeButton");
+  const checkpointButton = document.getElementById("checkpointButton");
+  const saveButton = document.getElementById("saveButton");
+  const restartRunButton = document.getElementById("restartRunButton");
+  const saveStatus = document.getElementById("saveStatus");
 
   const world = { width: canvas.width, height: canvas.height };
   const road = { left: 170, right: world.width - 170, width: world.width - 340 };
@@ -133,6 +138,8 @@
   let audioContext = null;
   let musicTimer = null;
   let musicStep = 0;
+  let checkpoint = null;
+  let savedRun = null;
 
   const crystals = [
     { x: 58, y: 92, scale: 1.1, hue: 185 },
@@ -150,6 +157,100 @@
 
   bestValue.textContent = best;
   updateSelectedLevel();
+  loadSavedRun();
+
+  function loadSavedRun() {
+    try {
+      const storedCheckpoint = localStorage.getItem("vehicleRunCheckpoint");
+      const storedRun = localStorage.getItem("vehicleRunSave");
+      checkpoint = storedCheckpoint ? JSON.parse(storedCheckpoint) : null;
+      savedRun = storedRun ? JSON.parse(storedRun) : null;
+      if (savedRun) {
+        resumeButton.hidden = false;
+        saveStatus.textContent = `Saved ${selectedLevelLabel(savedRun.selectedLevel)} · ${formatTime(savedRun.elapsed)}`;
+      }
+      if (checkpoint) {
+        saveStatus.textContent = `Checkpoint ${formatTime(checkpoint.elapsed)} · ${checkpoint.damage}% hull`;
+      }
+    } catch {
+      checkpoint = null;
+      savedRun = null;
+    }
+  }
+
+  function selectedLevelLabel(levelId) {
+    return levelConfig[levelId]?.name || "Frozen Entry";
+  }
+
+  function captureState() {
+    return {
+      selectedLevel,
+      elapsed,
+      score,
+      bonusScore,
+      car: {
+        x: car.x,
+        targetX: car.targetX,
+        lane: car.lane,
+        damage: car.damage,
+        velocityX: car.velocityX,
+      },
+      pinProgress: pinGate.progress,
+      pinOpen: pinGate.open,
+      savedAt: Date.now(),
+    };
+  }
+
+  function persistState(key, state) {
+    try {
+      localStorage.setItem(key, JSON.stringify(state));
+      saveStatus.textContent =
+        key === "vehicleRunCheckpoint"
+          ? `Checkpoint saved · ${formatTime(state.elapsed)}`
+          : `Run saved · ${formatTime(state.elapsed)}`;
+    } catch {
+      saveStatus.textContent = "Save unavailable in this browser";
+    }
+  }
+
+  function restoreState(state) {
+    if (!state) return;
+    selectedLevel = levelConfig[state.selectedLevel] ? state.selectedLevel : "standard";
+    elapsed = state.elapsed || 0;
+    score = state.score || 0;
+    bonusScore = state.bonusScore || 0;
+    car.x = state.car?.x || lanes[1];
+    car.targetX = state.car?.targetX || car.x;
+    car.lane = state.car?.lane || 1;
+    car.damage = state.car?.damage ?? 100;
+    car.velocityX = state.car?.velocityX || 0;
+    pinGate.progress = state.pinProgress || 0;
+    pinGate.open = Boolean(state.pinOpen);
+    updateSelectedLevel();
+    resetDynamicEntities();
+    damageStatus.textContent = `${car.damage}%`;
+    timerStatus.textContent = formatTime(elapsed);
+    updateHud();
+  }
+
+  function resetDynamicEntities() {
+    traffic.length = 0;
+    iceObstacles.length = 0;
+    impactEffects.length = 0;
+    healthCoins.length = 0;
+  }
+
+  function resumeSavedRun() {
+    const state = savedRun || checkpoint;
+    if (!state) return;
+    restoreState(state);
+    gameState = "running";
+    startOverlay.classList.add("overlay--hidden");
+    gameOverOverlay.classList.add("overlay--hidden");
+    pauseButton.textContent = "Pause";
+    cancelAnimationFrame(animationId);
+    animationId = requestAnimationFrame(loop);
+  }
 
   function readSetting(key, fallback) {
     try {
@@ -1298,6 +1399,19 @@
   startButton.addEventListener("click", startGame);
   restartButton.addEventListener("click", startGame);
   pauseButton.addEventListener("click", togglePause);
+  checkpointButton.addEventListener("click", () => {
+    if (gameState !== "running" && gameState !== "paused") return;
+    checkpoint = captureState();
+    persistState("vehicleRunCheckpoint", checkpoint);
+  });
+  saveButton.addEventListener("click", () => {
+    if (gameState !== "running" && gameState !== "paused") return;
+    savedRun = captureState();
+    persistState("vehicleRunSave", savedRun);
+    resumeButton.hidden = false;
+  });
+  restartRunButton.addEventListener("click", startGame);
+  resumeButton.addEventListener("click", resumeSavedRun);
 
   draw();
 })();

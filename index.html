@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Phase 17 effects, audio, particles and glowing visuals."
+      content="Phase 18 save, checkpoint and resume system."
     />
     <title>Cryo Solenoid - Vehicle Run</title>
     <link rel="stylesheet" href="css/styles.css" />
@@ -16,7 +16,7 @@
     <main class="game-shell">
       <header class="game-header">
         <div>
-          <p class="eyebrow">PHASE 17 · EFFECTS</p>
+          <p class="eyebrow">PHASE 18 · SAVE SYSTEM</p>
           <h1>Vehicle Run</h1>
         </div>
         <button id="pauseButton" class="button button--secondary" type="button">
@@ -42,6 +42,9 @@
                 <button class="button button--secondary menu-button" data-menu="settingsMenu" type="button">Settings</button>
               </div>
               <p id="selectedLevelText" class="menu-selection">Selected: Standard Circuit</p>
+              <button id="resumeButton" class="button button--secondary resume-button" type="button" hidden>
+                Resume saved run
+              </button>
             </div>
 
             <div id="levelsMenu" class="menu-view menu-view--hidden">
@@ -151,6 +154,15 @@
             <span>Level reward</span>
             <strong id="rewardStatus">0</strong>
           </div>
+        </div>
+      </section>
+
+      <section class="save-controls" aria-label="Save controls">
+        <p id="saveStatus" aria-live="polite">No checkpoint saved</p>
+        <div>
+          <button id="checkpointButton" class="button button--secondary" type="button">Checkpoint</button>
+          <button id="saveButton" class="button button--secondary" type="button">Save run</button>
+          <button id="restartRunButton" class="button button--secondary" type="button">Restart run</button>
         </div>
       </section>
 

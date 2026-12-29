@@ -400,6 +400,54 @@ canvas {
   margin: 0;
 }
 
+.save-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid #75defb44;
+  border-radius: 14px;
+  background: #0a1d35b8;
+}
+
+.save-controls p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.save-controls div {
+  display: flex;
+  gap: 8px;
+}
+
+.resume-button {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.resume-button[hidden] {
+  display: none;
+}
+
+@media (max-width: 620px) {
+  .save-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .save-controls div {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .save-controls .button {
+    padding-inline: 8px;
+  }
+}
+
 .controls__buttons {
   display: flex;
   gap: 8px;
