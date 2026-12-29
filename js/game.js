@@ -84,6 +84,13 @@
     speedGain: 4,
     spawnBase: 1.45,
   };
+  const chromaTiming = {
+    name: "Chroma Timing",
+    targetScore: 750,
+    baseSpeed: 350,
+    speedGain: 6,
+    spawnBase: 1.05,
+  };
   let selectedLevel = readSetting("vehicleRunLevel", "standard");
   let cameraEnabled = cameraSetting.checked;
   let effectsEnabled = effectsSetting.checked;
@@ -125,7 +132,11 @@
     const level = levelConfig[selectedLevel] || levelConfig.standard;
     selectedLevel = levelConfig[selectedLevel] ? selectedLevel : "standard";
     selectedLevelText.textContent =
-      selectedLevel === "standard" ? "Selected: Frozen Entry" : `Selected: ${level.name}`;
+      selectedLevel === "standard"
+        ? "Selected: Frozen Entry"
+        : selectedLevel === "rapid"
+          ? "Selected: Chroma Timing"
+          : `Selected: ${level.name}`;
     document.querySelectorAll(".level-card").forEach((card) => {
       card.classList.toggle("is-selected", card.dataset.level === selectedLevel);
     });
@@ -201,6 +212,17 @@
     best = Math.max(best, score);
     writeBestScore(best);
     finalScore.textContent = "Frozen Entry cleared";
+    bestScore.textContent = `Score: ${score} · Best: ${best}`;
+    bestValue.textContent = best;
+    gameOverOverlay.classList.remove("overlay--hidden");
+  }
+
+  function completeChromaTiming() {
+    if (gameState !== "running" || selectedLevel !== "rapid" || score < chromaTiming.targetScore) return;
+    gameState = "complete";
+    best = Math.max(best, score);
+    writeBestScore(best);
+    finalScore.textContent = "Chroma Timing cleared";
     bestScore.textContent = `Score: ${score} · Best: ${best}`;
     bestValue.textContent = best;
     gameOverOverlay.classList.remove("overlay--hidden");
@@ -337,7 +359,8 @@
     elapsed += delta;
     score = Math.floor(elapsed * 12);
     const level = levelConfig[selectedLevel];
-    const activeLevel = selectedLevel === "standard" ? frozenEntry : level;
+    const activeLevel =
+      selectedLevel === "standard" ? frozenEntry : selectedLevel === "rapid" ? chromaTiming : level;
     speed = Math.min(760, activeLevel.baseSpeed + elapsed * activeLevel.speedGain);
     roadOffset = (roadOffset + speed * delta) % 80;
     spawnTimer -= delta;
@@ -353,6 +376,16 @@
       const cycle = barrier.openDuration + barrier.closedDuration;
       const cycleTime = (elapsed + barrier.phase) % cycle;
       barrier.open = cycleTime < barrier.openDuration;
+      if (selectedLevel === "rapid") {
+        const chromaCycle = Math.floor((elapsed + barrier.phase) / 1.8) % 3;
+        const chromaColors = [
+          { color: "red", hex: "#ff5264" },
+          { color: "amber", hex: "#ffc857" },
+          { color: "cyan", hex: "#55efff" },
+        ];
+        barrier.color = chromaColors[chromaCycle].color;
+        barrier.hex = chromaColors[chromaCycle].hex;
+      }
     });
     if (pulse.activeTime > 0) pulse.activeTime = Math.max(0, pulse.activeTime - delta);
     if (pulse.cooldownRemaining > 0) {
@@ -478,6 +511,7 @@
 
     updateHud();
     completeFrozenEntry();
+    completeChromaTiming();
   }
 
   function updatePinSequence(solenoidId) {
