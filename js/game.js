@@ -244,6 +244,11 @@
   }
 
   function selectedLevelLabel(levelId) {
+    if (levelId === "standard") return "Frozen Entry";
+    if (levelId === "rapid") return "Chroma Timing";
+    if (levelId === "extreme") return "Magnetic Chamber";
+    if (levelId === "dangerous") return "Dangerous Ice";
+    if (levelId === "cryo") return "Cryo Core";
     return levelConfig[levelId]?.name || "Frozen Entry";
   }
 
@@ -291,6 +296,18 @@
     car.velocityX = state.car?.velocityX || 0;
     pinGate.progress = state.pinProgress || 0;
     pinGate.open = Boolean(state.pinOpen);
+    pinSequence.splice(
+      0,
+      pinSequence.length,
+      ...(selectedLevel === "dangerous"
+        ? dangerousIceSequence
+        : selectedLevel === "cryo"
+          ? cryoCoreSequence
+          : selectedLevel === "extreme"
+            ? magneticChamberSequence
+            : ["A", "B"]),
+    );
+    pinStatus.textContent = pinGate.open ? "GATE OPEN" : pinSequence.join(" → ");
     updateSelectedLevel();
     resetDynamicEntities();
     damageStatus.textContent = `${car.damage}%`;
@@ -575,8 +592,10 @@
   }
 
   function completeLevelProgress() {
+    recordLeaderboard();
     unlockAchievement("level-complete");
     if (selectedLevel === "cryo") unlockAchievement("cryo-master");
+    updateHud();
   }
 
   function startGame() {
