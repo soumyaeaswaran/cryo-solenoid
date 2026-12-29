@@ -5,16 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Phase 16 scoring rewards and timer challenge."
+      content="Phase 17 effects, audio, particles and glowing visuals."
     />
     <title>Cryo Solenoid - Vehicle Run</title>
     <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body>
+    <div class="ambient-glow ambient-glow--one" aria-hidden="true"></div>
+    <div class="ambient-glow ambient-glow--two" aria-hidden="true"></div>
     <main class="game-shell">
       <header class="game-header">
         <div>
-          <p class="eyebrow">PHASE 16 · SCORING</p>
+          <p class="eyebrow">PHASE 17 · EFFECTS</p>
           <h1>Vehicle Run</h1>
         </div>
         <button id="pauseButton" class="button button--secondary" type="button">
@@ -97,6 +99,10 @@
               <label class="setting-row">
                 <span><strong>Visual effects</strong><small>Glows and frozen atmosphere</small></span>
                 <input id="effectsSetting" type="checkbox" checked />
+              </label>
+              <label class="setting-row">
+                <span><strong>Audio</strong><small>Music and magnetic sound effects</small></span>
+                <input id="audioSetting" type="checkbox" checked />
               </label>
               <button class="button button--secondary menu-back" type="button">Back</button>
             </div>

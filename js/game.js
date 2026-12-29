@@ -24,6 +24,7 @@
   const selectedLevelText = document.getElementById("selectedLevelText");
   const cameraSetting = document.getElementById("cameraSetting");
   const effectsSetting = document.getElementById("effectsSetting");
+  const audioSetting = document.getElementById("audioSetting");
 
   const world = { width: canvas.width, height: canvas.height };
   const road = { left: 170, right: world.width - 170, width: world.width - 340 };
@@ -128,6 +129,10 @@
   let selectedLevel = readSetting("vehicleRunLevel", "standard");
   let cameraEnabled = cameraSetting.checked;
   let effectsEnabled = effectsSetting.checked;
+  let audioEnabled = audioSetting.checked;
+  let audioContext = null;
+  let musicTimer = null;
+  let musicStep = 0;
 
   const crystals = [
     { x: 58, y: 92, scale: 1.1, hue: 185 },
@@ -161,6 +166,50 @@
       // Settings still work for this session when storage is unavailable.
     }
   }
+
+  function ensureAudio() {
+      if (!audioEnabled) return null;
+      if (!audioContext) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        audioContext = new AudioContextClass();
+      }
+      if (audioContext.state === "suspended") audioContext.resume();
+      return audioContext;
+    }
+
+  function playTone(frequency, duration, type = "sine", volume = 0.045) {
+      const audio = ensureAudio();
+      if (!audio) return;
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      const now = audio.currentTime;
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, now);
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      oscillator.connect(gain);
+      gain.connect(audio.destination);
+      oscillator.start(now);
+      oscillator.stop(now + duration);
+    }
+
+  function startMusic() {
+      stopMusic();
+      if (!audioEnabled) return;
+      const notes = [110, 164.81, 220, 146.83, 130.81, 196, 246.94, 174.61];
+      musicTimer = window.setInterval(() => {
+        if (gameState !== "running" || !audioEnabled) return;
+        playTone(notes[musicStep % notes.length], 0.38, "sine", 0.018);
+        if (musicStep % 4 === 0) playTone(notes[musicStep % notes.length] * 0.5, 0.7, "triangle", 0.012);
+        musicStep += 1;
+      }, 420);
+    }
+
+  function stopMusic() {
+      if (musicTimer) window.clearInterval(musicTimer);
+      musicTimer = null;
+    }
 
   function updateSelectedLevel() {
     const level = levelConfig[selectedLevel] || levelConfig.standard;
@@ -365,11 +414,14 @@
     gameOverOverlay.classList.add("overlay--hidden");
     pauseButton.textContent = "Pause";
     cancelAnimationFrame(animationId);
+    startMusic();
     animationId = requestAnimationFrame(loop);
   }
 
   function endGame() {
     gameState = "over";
+    stopMusic();
+    playTone(82.41, 0.7, "sawtooth", 0.035);
     if (score > best) {
       best = score;
       writeBestScore(best);
@@ -385,10 +437,12 @@
       gameState = "paused";
       pauseButton.textContent = "Resume";
       cancelAnimationFrame(animationId);
+      stopMusic();
     } else if (gameState === "paused") {
       gameState = "running";
       pauseButton.textContent = "Pause";
       lastTime = 0;
+      startMusic();
       animationId = requestAnimationFrame(loop);
     }
   }
@@ -405,6 +459,8 @@
     pulse.activeTime = pulse.duration;
     pulse.cooldownRemaining = pulse.cooldown;
     pulse.radius = 12;
+    playTone(220, 0.55, "sine", 0.055);
+    playTone(440, 0.35, "triangle", 0.025);
     iceObstacles.forEach((obstacle) => {
       const distance = Math.hypot(obstacle.x - car.x, obstacle.y - car.y);
       if (distance < 330 && obstacle.breakable && !obstacle.broken) {
@@ -486,6 +542,7 @@
   function applyDamage(amount) {
     car.damage = Math.max(0, car.damage - amount);
     createImpact(car.x, car.y, "#55efff", 12);
+    playTone(95, 0.28, "square", 0.05);
     damageStatus.textContent = `${car.damage}%`;
     damageStatusContainer.classList.toggle("is-damaged", car.damage > 0 && car.damage <= 60);
     damageStatusContainer.classList.toggle("is-critical", car.damage <= 25);
@@ -702,6 +759,7 @@
 
     if (solenoidId === expectedId) {
       pinGate.progress += 1;
+      playTone(330 + pinGate.progress * 110, 0.22, "triangle", 0.04);
       pinStatus.textContent =
         pinGate.progress >= pinSequence.length
           ? "GATE OPEN"
@@ -1045,6 +1103,24 @@
     context.restore();
   }
 
+  function drawGlowParticles() {
+    if (!effectsEnabled) return;
+    const time = elapsed * 1.7;
+    context.save();
+    context.globalCompositeOperation = "lighter";
+    for (let index = 0; index < 14; index += 1) {
+      const x = road.left + ((index * 47 + time * 18) % road.width);
+      const y = 30 + ((index * 83 + time * 9) % (world.height - 60));
+      context.fillStyle = index % 2 === 0 ? "#55efff55" : "#aafaff44";
+      context.shadowBlur = 12;
+      context.shadowColor = "#55efff";
+      context.beginPath();
+      context.arc(x, y, 1.5 + (index % 3), 0, Math.PI * 2);
+      context.fill();
+    }
+    context.restore();
+  }
+
   function drawIceObstacle(obstacle) {
     if (obstacle.broken) {
       context.save();
@@ -1141,6 +1217,7 @@
     drawMagneticPulse();
     drawImpactEffects();
     drawHealthCoins();
+    drawGlowParticles();
     context.restore();
   }
 
@@ -1210,6 +1287,12 @@
 
   effectsSetting.addEventListener("change", () => {
     effectsEnabled = effectsSetting.checked;
+  });
+
+  audioSetting.addEventListener("change", () => {
+    audioEnabled = audioSetting.checked;
+    if (audioEnabled && gameState === "running") startMusic();
+    if (!audioEnabled) stopMusic();
   });
 
   startButton.addEventListener("click", startGame);
