@@ -40,6 +40,8 @@
   let speed = 310;
   let elapsed = 0;
   let roadOffset = 0;
+  const camera = { x: 0, y: 0 };
+  const cameraBounds = { horizontal: 82, vertical: 18 };
 
   const crystals = [
     { x: 58, y: 92, scale: 1.1, hue: 185 },
@@ -81,6 +83,8 @@
     car.velocityX = 0;
     car.steeringAngle = 0;
     car.thrust = 0;
+    camera.x = 0;
+    camera.y = 0;
     score = 0;
     elapsed = 0;
     speed = 310;
@@ -161,6 +165,25 @@
     car.velocityX += (lateralAcceleration - car.velocityX * 7.2) * delta;
     car.velocityX = Math.max(-330, Math.min(330, car.velocityX));
     car.x += car.velocityX * delta;
+    const vehicleHalfWidth = car.width / 2;
+    car.x = Math.max(
+      road.left + vehicleHalfWidth,
+      Math.min(road.right - vehicleHalfWidth, car.x),
+    );
+    car.targetX = Math.max(
+      road.left + vehicleHalfWidth,
+      Math.min(road.right - vehicleHalfWidth, car.targetX),
+    );
+
+    const desiredCameraX = car.x - world.width / 2 + car.velocityX * 0.16;
+    const desiredCameraY = car.y - world.height * 0.84;
+    camera.x +=
+      (Math.max(-cameraBounds.horizontal, Math.min(cameraBounds.horizontal, desiredCameraX)) - camera.x) *
+      Math.min(1, delta * 5.5);
+    camera.y +=
+      (Math.max(-cameraBounds.vertical, Math.min(cameraBounds.vertical, desiredCameraY)) - camera.y) *
+      Math.min(1, delta * 4.5);
+
     car.steeringAngle += ((car.velocityX / 330) * 0.22 - car.steeringAngle) * Math.min(1, delta * 10);
     car.thrust += ((Math.abs(car.velocityX) / 330) * 0.55 - car.thrust) * Math.min(1, delta * 8);
 
@@ -394,9 +417,14 @@
   }
 
   function draw() {
+    context.fillStyle = "#020811";
+    context.fillRect(0, 0, world.width, world.height);
+    context.save();
+    context.translate(-camera.x, -camera.y);
     drawRoad();
     traffic.forEach((vehicle) => drawCar(vehicle, vehicle.color, "#152536"));
     drawFuturisticVehicle();
+    context.restore();
   }
 
   function loop(timestamp) {
