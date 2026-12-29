@@ -43,6 +43,11 @@
   ];
   const pinSequence = ["A", "B"];
   const pinGate = { open: false, progress: 0, resetTimer: 0 };
+  const barriers = [
+    { color: "red", hex: "#ff5264", y: -400, openDuration: 2.1, closedDuration: 3.2, phase: 0 },
+    { color: "amber", hex: "#ffc857", y: -200, openDuration: 2.6, closedDuration: 2.8, phase: 1.8 },
+    { color: "cyan", hex: "#55efff", y: 0, openDuration: 2.3, closedDuration: 3.4, phase: 3.6 },
+  ];
   const steeringKeys = { left: false, right: false };
   let animationId = null;
   let lastTime = 0;
@@ -161,6 +166,9 @@
     pinGate.open = false;
     pinGate.progress = 0;
     pinGate.resetTimer = 0;
+    barriers.forEach((barrier) => {
+      barrier.open = false;
+    });
     pulseStatus.textContent = "Ready";
     pulseStatusContainer.classList.remove("is-cooling");
     pinStatus.textContent = "A → B";
@@ -252,6 +260,11 @@
     speed = Math.min(760, level.baseSpeed + elapsed * level.speedGain);
     roadOffset = (roadOffset + speed * delta) % 80;
     spawnTimer -= delta;
+    barriers.forEach((barrier) => {
+      const cycle = barrier.openDuration + barrier.closedDuration;
+      const cycleTime = (elapsed + barrier.phase) % cycle;
+      barrier.open = cycleTime < barrier.openDuration;
+    });
     if (pulse.activeTime > 0) {
       pulse.activeTime = Math.max(0, pulse.activeTime - delta);
       pulse.radius += delta * 520;
@@ -325,6 +338,23 @@
         endGame();
         return;
       }
+    }
+
+    const barrierCollision = barriers.find((barrier) => {
+      if (barrier.open) return false;
+      const barrierY = (barrier.y + elapsed * speed) % (world.height + 100) - 50;
+      const gateTop = barrierY - 13;
+      const gateBottom = barrierY + 13;
+      return (
+        car.y + car.height / 2 - 10 > gateTop &&
+        car.y - car.height / 2 + 10 < gateBottom &&
+        car.x + car.width / 2 > road.left &&
+        car.x - car.width / 2 < road.right
+      );
+    });
+    if (barrierCollision) {
+      endGame();
+      return;
     }
 
     updateHud();
@@ -630,6 +660,33 @@
     context.restore();
   }
 
+  function drawBarriers() {
+    barriers.forEach((barrier) => {
+      const status = barrier.open ? "OPEN" : "CLOSED";
+      const barrierY = (barrier.y + elapsed * speed) % (world.height + 100) - 50;
+      context.save();
+      context.shadowBlur = effectsEnabled ? 18 : 0;
+      context.shadowColor = barrier.hex;
+      context.strokeStyle = barrier.hex;
+      context.fillStyle = barrier.open ? `${barrier.hex}22` : `${barrier.hex}55`;
+      context.lineWidth = barrier.open ? 3 : 5;
+      context.beginPath();
+      context.moveTo(road.left, barrierY);
+      context.lineTo(road.right, barrierY);
+      context.stroke();
+
+      context.fillStyle = barrier.hex;
+      context.fillRect(road.left - 8, barrierY - 13, 16, 26);
+      context.fillRect(road.right - 8, barrierY - 13, 16, 26);
+      context.shadowBlur = 0;
+      context.fillStyle = barrier.open ? "#cfffff" : "#ffffff";
+      context.font = "700 11px system-ui";
+      context.textAlign = "center";
+      context.fillText(`${barrier.color.toUpperCase()} ${status}`, world.width / 2, barrierY - 20);
+      context.restore();
+    });
+  }
+
   function drawMagneticPulse() {
     if (pulse.activeTime <= 0) return;
 
@@ -659,6 +716,7 @@
     context.translate(-camera.x, -camera.y);
     drawRoad();
     drawPinGate();
+    drawBarriers();
     solenoids.forEach(drawSolenoid);
     traffic.forEach((vehicle) => drawCar(vehicle, vehicle.color, "#152536"));
     drawFuturisticVehicle();
