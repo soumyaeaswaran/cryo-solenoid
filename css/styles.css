@@ -432,6 +432,41 @@ canvas {
   display: none;
 }
 
+.leaderboard-button {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.leaderboard-list {
+  margin: 20px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.leaderboard-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #75defb22;
+  color: var(--muted);
+}
+
+.leaderboard-list strong {
+  color: var(--accent);
+}
+
+.achievement-badge {
+  display: inline-block;
+  margin: 3px;
+  padding: 5px 8px;
+  border: 1px solid #55efff55;
+  border-radius: 999px;
+  color: #c4ffff;
+  background: #55efff12;
+  font-size: 0.72rem;
+}
+
 @media (max-width: 620px) {
   .save-controls {
     align-items: stretch;

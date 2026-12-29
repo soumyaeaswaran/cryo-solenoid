@@ -30,6 +30,8 @@
   const saveButton = document.getElementById("saveButton");
   const restartRunButton = document.getElementById("restartRunButton");
   const saveStatus = document.getElementById("saveStatus");
+  const leaderboardList = document.getElementById("leaderboardList");
+  const achievementSummary = document.getElementById("achievementSummary");
 
   const world = { width: canvas.width, height: canvas.height };
   const road = { left: 170, right: world.width - 170, width: world.width - 340 };
@@ -140,6 +142,9 @@
   let musicStep = 0;
   let checkpoint = null;
   let savedRun = null;
+  let leaderboard = readJsonSetting("vehicleRunLeaderboard", []);
+  let achievements = readJsonSetting("vehicleRunAchievements", {});
+  let lastDifficultyTier = 0;
 
   const crystals = [
     { x: 58, y: 92, scale: 1.1, hue: 185 },
@@ -158,6 +163,66 @@
   bestValue.textContent = best;
   updateSelectedLevel();
   loadSavedRun();
+  renderLeaderboard();
+
+  function readJsonSetting(key, fallback) {
+    try {
+      const value = localStorage.getItem(key);
+      return value ? JSON.parse(value) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function writeJsonSetting(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Advanced records remain available for the current session.
+    }
+  }
+
+  function renderLeaderboard() {
+    leaderboardList.replaceChildren();
+    const rows = leaderboard.slice(0, 5);
+    if (rows.length === 0) {
+      const empty = document.createElement("li");
+      empty.textContent = "No completed runs yet";
+      leaderboardList.append(empty);
+    } else {
+      rows.forEach((entry, index) => {
+        const row = document.createElement("li");
+        const label = document.createElement("span");
+        const value = document.createElement("strong");
+        label.textContent = `${index + 1}. ${entry.level}`;
+        value.textContent = entry.score;
+        row.append(label, value);
+        leaderboardList.append(row);
+      });
+    }
+    const unlocked = Object.values(achievements).filter(Boolean).length;
+    achievementSummary.textContent = `Achievements: ${unlocked} / 5`;
+  }
+
+  function unlockAchievement(id) {
+    if (achievements[id]) return;
+    achievements[id] = true;
+    writeJsonSetting("vehicleRunAchievements", achievements);
+    renderLeaderboard();
+  }
+
+  function recordLeaderboard() {
+    leaderboard.push({
+      level: selectedLevelLabel(selectedLevel),
+      score,
+      elapsed,
+      savedAt: Date.now(),
+    });
+    leaderboard.sort((a, b) => b.score - a.score);
+    leaderboard = leaderboard.slice(0, 10);
+    writeJsonSetting("vehicleRunLeaderboard", leaderboard);
+    renderLeaderboard();
+  }
 
   function loadSavedRun() {
     try {
@@ -403,6 +468,7 @@
     coinTimer = 2.4;
     levelReward = 0;
     awardedReward = false;
+    lastDifficultyTier = 0;
     pulseStatus.textContent = "Ready";
     pulseStatusContainer.classList.remove("is-cooling");
     pinStatus.textContent = pinSequence.join(" → ");
@@ -508,6 +574,11 @@
     gameOverOverlay.classList.remove("overlay--hidden");
   }
 
+  function completeLevelProgress() {
+    unlockAchievement("level-complete");
+    if (selectedLevel === "cryo") unlockAchievement("cryo-master");
+  }
+
   function startGame() {
     resetGame();
     gameState = "running";
@@ -523,6 +594,10 @@
     gameState = "over";
     stopMusic();
     playTone(82.41, 0.7, "sawtooth", 0.035);
+    recordLeaderboard();
+    unlockAchievement("first-run");
+    if (score >= 500) unlockAchievement("high-scorer");
+    if (car.damage >= 75) unlockAchievement("survivor");
     if (score > best) {
       best = score;
       writeBestScore(best);
@@ -667,6 +742,12 @@
                 ? cryoCore
                 : level;
     speed = Math.min(760, activeLevel.baseSpeed + elapsed * activeLevel.speedGain);
+    const difficultyTier = Math.floor(elapsed / 35);
+    if (difficultyTier > lastDifficultyTier) {
+      lastDifficultyTier = difficultyTier;
+      speed = Math.min(760, speed + difficultyTier * 12);
+      unlockAchievement("speed-chaser");
+    }
     roadOffset = (roadOffset + speed * delta) % 80;
     spawnTimer -= delta;
     obstacleTimer -= delta;
@@ -852,6 +933,7 @@
     completeMagneticChamber();
     completeDangerousIce();
     completeCryoCore();
+    if (gameState === "complete") completeLevelProgress();
   }
 
   function updatePinSequence(solenoidId) {
@@ -1379,6 +1461,8 @@
       writeSetting("vehicleRunLevel", selectedLevel);
       updateSelectedLevel();
       showMenuView("mainMenu");
+      unlockAchievement("explorer");
+      renderLeaderboard();
     });
   });
 

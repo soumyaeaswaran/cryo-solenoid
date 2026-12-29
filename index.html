@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Phase 18 save, checkpoint and resume system."
+      content="Phase 19 advanced progression, achievements and leaderboard."
     />
     <title>Cryo Solenoid - Vehicle Run</title>
     <link rel="stylesheet" href="css/styles.css" />
@@ -16,7 +16,7 @@
     <main class="game-shell">
       <header class="game-header">
         <div>
-          <p class="eyebrow">PHASE 18 · SAVE SYSTEM</p>
+          <p class="eyebrow">PHASE 19 · ADVANCED FEATURES</p>
           <h1>Vehicle Run</h1>
         </div>
         <button id="pauseButton" class="button button--secondary" type="button">
@@ -44,6 +44,9 @@
               <p id="selectedLevelText" class="menu-selection">Selected: Standard Circuit</p>
               <button id="resumeButton" class="button button--secondary resume-button" type="button" hidden>
                 Resume saved run
+              </button>
+              <button class="button button--secondary menu-button leaderboard-button" data-menu="leaderboardMenu" type="button">
+                Leaderboard
               </button>
             </div>
 
@@ -107,6 +110,14 @@
                 <span><strong>Audio</strong><small>Music and magnetic sound effects</small></span>
                 <input id="audioSetting" type="checkbox" checked />
               </label>
+              <button class="button button--secondary menu-back" type="button">Back</button>
+            </div>
+
+            <div id="leaderboardMenu" class="menu-view menu-view--hidden">
+              <p class="eyebrow">LOCAL RECORDS</p>
+              <h2>Leaderboard</h2>
+              <ol id="leaderboardList" class="leaderboard-list"></ol>
+              <p id="achievementSummary" class="menu-selection">Achievements: 0 / 5</p>
               <button class="button button--secondary menu-back" type="button">Back</button>
             </div>
           </div>
