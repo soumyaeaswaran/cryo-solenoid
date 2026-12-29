@@ -8,6 +8,8 @@
   const speedValue = document.getElementById("speedValue");
   const pulseStatus = document.getElementById("pulseStatus");
   const pulseStatusContainer = pulseStatus.closest(".pulse-status");
+  const pinStatus = document.getElementById("pinStatus");
+  const pinStatusContainer = pinStatus.closest(".pin-status");
   const startOverlay = document.getElementById("startOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const finalScore = document.getElementById("finalScore");
@@ -36,9 +38,11 @@
 
   const traffic = [];
   const solenoids = [
-    { x: 242, y: 155, activated: false, activationTime: 0, radius: 34 },
-    { x: 658, y: 310, activated: false, activationTime: 0, radius: 34 },
+    { id: "A", x: 242, y: 155, activated: false, activationTime: 0, radius: 34 },
+    { id: "B", x: 658, y: 310, activated: false, activationTime: 0, radius: 34 },
   ];
+  const pinSequence = ["A", "B"];
+  const pinGate = { open: false, progress: 0, resetTimer: 0 };
   const steeringKeys = { left: false, right: false };
   let animationId = null;
   let lastTime = 0;
@@ -154,8 +158,13 @@
       machine.activated = false;
       machine.activationTime = 0;
     });
+    pinGate.open = false;
+    pinGate.progress = 0;
+    pinGate.resetTimer = 0;
     pulseStatus.textContent = "Ready";
     pulseStatusContainer.classList.remove("is-cooling");
+    pinStatus.textContent = "A → B";
+    pinStatusContainer.classList.remove("is-open");
     updateHud();
   }
 
@@ -212,6 +221,7 @@
         machine.activated = true;
         machine.activationTime = 2.2;
         score += 50;
+        updatePinSequence(machine.id);
       }
     });
     traffic.forEach((vehicle) => {
@@ -254,6 +264,13 @@
         machine.activationTime = Math.max(0, machine.activationTime - delta);
       }
     });
+    if (pinGate.resetTimer > 0) {
+      pinGate.resetTimer = Math.max(0, pinGate.resetTimer - delta);
+      if (pinGate.resetTimer === 0 && !pinGate.open) {
+        pinGate.progress = 0;
+        pinStatus.textContent = pinSequence.join(" → ");
+      }
+    }
     pulseStatus.textContent =
       pulse.cooldownRemaining > 0 ? `${pulse.cooldownRemaining.toFixed(1)}s` : "Ready";
     pulseStatusContainer.classList.toggle("is-cooling", pulse.cooldownRemaining > 0);
@@ -311,6 +328,29 @@
     }
 
     updateHud();
+  }
+
+  function updatePinSequence(solenoidId) {
+    const expectedId = pinSequence[pinGate.progress];
+    if (pinGate.open) return;
+
+    if (solenoidId === expectedId) {
+      pinGate.progress += 1;
+      pinStatus.textContent =
+        pinGate.progress >= pinSequence.length
+          ? "GATE OPEN"
+          : `${pinSequence.slice(pinGate.progress).join(" → ")}`;
+      if (pinGate.progress >= pinSequence.length) {
+        pinGate.open = true;
+        pinGate.resetTimer = 0;
+        pinStatusContainer.classList.add("is-open");
+        score += 250;
+      }
+    } else {
+      pinGate.progress = 0;
+      pinGate.resetTimer = 1.2;
+      pinStatus.textContent = "SEQUENCE RESET";
+    }
   }
 
   function collides(a, b) {
@@ -566,6 +606,30 @@
     context.restore();
   }
 
+  function drawPinGate() {
+    const gateX = world.width / 2;
+    const gateY = 94;
+    context.save();
+    context.translate(gateX, gateY);
+    context.shadowBlur = effectsEnabled ? 22 : 0;
+    context.shadowColor = pinGate.open ? "#80ffcb" : "#55efff";
+    context.strokeStyle = pinGate.open ? "#80ffcb" : "#55efff";
+    context.fillStyle = pinGate.open ? "#80ffcb33" : "#071829cc";
+    context.lineWidth = 4;
+    context.beginPath();
+    context.roundRect(-94, -18, 188, 36, 12);
+    context.fill();
+    context.stroke();
+
+    context.shadowBlur = 0;
+    context.fillStyle = pinGate.open ? "#80ffcb" : "#55efff";
+    context.font = "700 13px system-ui";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(pinGate.open ? "PIN GATE OPEN" : `PINS ${pinGate.progress}/${pinSequence.length}`, 0, 0);
+    context.restore();
+  }
+
   function drawMagneticPulse() {
     if (pulse.activeTime <= 0) return;
 
@@ -594,6 +658,7 @@
     context.save();
     context.translate(-camera.x, -camera.y);
     drawRoad();
+    drawPinGate();
     solenoids.forEach(drawSolenoid);
     traffic.forEach((vehicle) => drawCar(vehicle, vehicle.color, "#152536"));
     drawFuturisticVehicle();

@@ -124,6 +124,20 @@ canvas {
   color: #91a9bd;
 }
 
+.pin-status {
+  min-width: 146px;
+  border-color: #55efff66;
+}
+
+.pin-status strong {
+  color: #c4ffff;
+  font-size: 0.95rem;
+}
+
+.pin-status.is-open strong {
+  color: #80ffcb;
+}
+
 .overlay {
   position: absolute;
   inset: 0;
@@ -356,6 +370,10 @@ canvas {
   }
 
   .pulse-status {
+    min-width: 0;
+  }
+
+  .pin-status {
     min-width: 0;
   }
 

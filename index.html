@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Phase 7 interactive magnetic solenoid machine game."
+      content="Phase 8 pin-lock puzzle gate game."
     />
     <title>Cryo Solenoid - Vehicle Run</title>
     <link rel="stylesheet" href="css/styles.css" />
@@ -14,7 +14,7 @@
     <main class="game-shell">
       <header class="game-header">
         <div>
-          <p class="eyebrow">PHASE 7 · MAGNETIC SOLENOID</p>
+          <p class="eyebrow">PHASE 8 · PIN LOCKS</p>
           <h1>Vehicle Run</h1>
         </div>
         <button id="pauseButton" class="button button--secondary" type="button">
@@ -67,6 +67,7 @@
                 <li>Use on-screen arrows for touch controls.</li>
                 <li>Press <strong>Space</strong> to activate the magnetic pulse.</li>
                 <li>Pulse nearby solenoid machines to activate their magnetic cores.</li>
+                <li>Activate solenoids in the displayed sequence to open the pin-lock gate.</li>
                 <li>Use the <strong>Pause</strong> button to pause the run.</li>
                 <li>Dodge traffic and survive for a higher score.</li>
               </ul>
@@ -114,6 +115,10 @@
           <div class="hud__item pulse-status">
             <span>Magnetic pulse</span>
             <strong id="pulseStatus">Ready</strong>
+          </div>
+          <div class="hud__item pin-status">
+            <span>Pin sequence</span>
+            <strong id="pinStatus">A → B</strong>
           </div>
         </div>
       </section>
