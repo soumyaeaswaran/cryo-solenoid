@@ -24,9 +24,13 @@
     height: 92,
     lane: 1,
     targetX: lanes[1],
+    velocityX: 0,
+    steeringAngle: 0,
+    thrust: 0,
   };
 
   const traffic = [];
+  const steeringKeys = { left: false, right: false };
   let animationId = null;
   let lastTime = 0;
   let spawnTimer = 0;
@@ -74,6 +78,9 @@
     car.lane = 1;
     car.x = lanes[1];
     car.targetX = lanes[1];
+    car.velocityX = 0;
+    car.steeringAngle = 0;
+    car.thrust = 0;
     score = 0;
     elapsed = 0;
     speed = 310;
@@ -149,7 +156,13 @@
       spawnTimer = Math.max(0.55, 1.25 - elapsed * 0.012);
     }
 
-    car.x += (car.targetX - car.x) * Math.min(1, delta * 11);
+    const distanceToTarget = car.targetX - car.x;
+    const lateralAcceleration = distanceToTarget * 18;
+    car.velocityX += (lateralAcceleration - car.velocityX * 7.2) * delta;
+    car.velocityX = Math.max(-330, Math.min(330, car.velocityX));
+    car.x += car.velocityX * delta;
+    car.steeringAngle += ((car.velocityX / 330) * 0.22 - car.steeringAngle) * Math.min(1, delta * 10);
+    car.thrust += ((Math.abs(car.velocityX) / 330) * 0.55 - car.thrust) * Math.min(1, delta * 8);
 
     for (let index = traffic.length - 1; index >= 0; index -= 1) {
       const vehicle = traffic[index];
@@ -308,10 +321,82 @@
     context.restore();
   }
 
+  function drawFuturisticVehicle() {
+    context.save();
+    context.translate(car.x, car.y);
+    context.rotate(car.steeringAngle);
+
+    context.fillStyle = "#0009";
+    context.beginPath();
+    context.ellipse(0, car.height / 2 + 9, 40, 14, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.save();
+    context.shadowBlur = 18 + car.thrust * 22;
+    context.shadowColor = "#55efff";
+    context.fillStyle = "#55efffaa";
+    context.beginPath();
+    context.moveTo(-15, car.height / 2 - 2);
+    context.lineTo(-8, car.height / 2 + 24 + car.thrust * 18);
+    context.lineTo(8, car.height / 2 + 24 + car.thrust * 18);
+    context.lineTo(15, car.height / 2 - 2);
+    context.closePath();
+    context.fill();
+    context.restore();
+
+    const hull = context.createLinearGradient(-30, -46, 30, 46);
+    hull.addColorStop(0, "#91f7ff");
+    hull.addColorStop(0.32, "#35d0ba");
+    hull.addColorStop(0.7, "#116d7d");
+    hull.addColorStop(1, "#08263f");
+    context.fillStyle = hull;
+    context.beginPath();
+    context.moveTo(0, -48);
+    context.lineTo(27, -28);
+    context.lineTo(31, 26);
+    context.lineTo(17, 46);
+    context.lineTo(-17, 46);
+    context.lineTo(-31, 26);
+    context.lineTo(-27, -28);
+    context.closePath();
+    context.fill();
+
+    context.strokeStyle = "#aafaff";
+    context.lineWidth = 2;
+    context.shadowBlur = 10;
+    context.shadowColor = "#55efff";
+    context.stroke();
+    context.shadowBlur = 0;
+
+    context.fillStyle = "#05182a";
+    context.beginPath();
+    context.moveTo(-20, -18);
+    context.lineTo(0, -34);
+    context.lineTo(20, -18);
+    context.lineTo(14, 10);
+    context.lineTo(-14, 10);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = "#55efff";
+    context.globalAlpha = 0.75;
+    context.fillRect(-12, -15, 24, 3);
+    context.globalAlpha = 1;
+
+    context.fillStyle = "#effcff";
+    context.fillRect(-25, 20, 7, 12);
+    context.fillRect(18, 20, 7, 12);
+    context.fillStyle = "#55efff";
+    context.shadowBlur = 12;
+    context.shadowColor = "#55efff";
+    context.fillRect(-24, 42, 48, 4);
+    context.restore();
+  }
+
   function draw() {
     drawRoad();
     traffic.forEach((vehicle) => drawCar(vehicle, vehicle.color, "#152536"));
-    drawCar(car, "#35d0ba", "#123a3d");
+    drawFuturisticVehicle();
   }
 
   function loop(timestamp) {
@@ -332,11 +417,13 @@
     const key = event.key.toLowerCase();
     if (key === "arrowleft" || key === "a") {
       event.preventDefault();
-      if (pressed) moveCar(-1);
+      if (pressed && !steeringKeys.left) moveCar(-1);
+      steeringKeys.left = pressed;
     }
     if (key === "arrowright" || key === "d") {
       event.preventDefault();
-      if (pressed) moveCar(1);
+      if (pressed && !steeringKeys.right) moveCar(1);
+      steeringKeys.right = pressed;
     }
     if (key === " " && pressed) {
       event.preventDefault();
