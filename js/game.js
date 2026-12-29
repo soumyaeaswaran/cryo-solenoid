@@ -13,6 +13,9 @@
   const startButton = document.getElementById("startButton");
   const restartButton = document.getElementById("restartButton");
   const pauseButton = document.getElementById("pauseButton");
+  const selectedLevelText = document.getElementById("selectedLevelText");
+  const cameraSetting = document.getElementById("cameraSetting");
+  const effectsSetting = document.getElementById("effectsSetting");
 
   const world = { width: canvas.width, height: canvas.height };
   const road = { left: 170, right: world.width - 170, width: world.width - 340 };
@@ -42,6 +45,14 @@
   let roadOffset = 0;
   const camera = { x: 0, y: 0 };
   const cameraBounds = { horizontal: 82, vertical: 18 };
+  const levelConfig = {
+    standard: { name: "Standard Circuit", baseSpeed: 310, speedGain: 5, spawnBase: 1.25 },
+    rapid: { name: "Rapid Circuit", baseSpeed: 390, speedGain: 7, spawnBase: 0.95 },
+    extreme: { name: "Extreme Circuit", baseSpeed: 470, speedGain: 9, spawnBase: 0.72 },
+  };
+  let selectedLevel = readSetting("vehicleRunLevel", "standard");
+  let cameraEnabled = cameraSetting.checked;
+  let effectsEnabled = effectsSetting.checked;
 
   const crystals = [
     { x: 58, y: 92, scale: 1.1, hue: 185 },
@@ -58,6 +69,38 @@
   }));
 
   bestValue.textContent = best;
+  updateSelectedLevel();
+
+  function readSetting(key, fallback) {
+    try {
+      return localStorage.getItem(key) || fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function writeSetting(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Settings still work for this session when storage is unavailable.
+    }
+  }
+
+  function updateSelectedLevel() {
+    const level = levelConfig[selectedLevel] || levelConfig.standard;
+    selectedLevel = levelConfig[selectedLevel] ? selectedLevel : "standard";
+    selectedLevelText.textContent = `Selected: ${level.name}`;
+    document.querySelectorAll(".level-card").forEach((card) => {
+      card.classList.toggle("is-selected", card.dataset.level === selectedLevel);
+    });
+  }
+
+  function showMenuView(viewId) {
+    document.querySelectorAll(".menu-view").forEach((view) => {
+      view.classList.toggle("menu-view--hidden", view.id !== viewId);
+    });
+  }
 
   function readBestScore() {
     try {
@@ -87,7 +130,7 @@
     camera.y = 0;
     score = 0;
     elapsed = 0;
-    speed = 310;
+    speed = levelConfig[selectedLevel].baseSpeed;
     spawnTimer = 0.35;
     roadOffset = 0;
     lastTime = 0;
@@ -151,13 +194,14 @@
   function update(delta) {
     elapsed += delta;
     score = Math.floor(elapsed * 12);
-    speed = Math.min(620, 310 + elapsed * 5);
+    const level = levelConfig[selectedLevel];
+    speed = Math.min(760, level.baseSpeed + elapsed * level.speedGain);
     roadOffset = (roadOffset + speed * delta) % 80;
     spawnTimer -= delta;
 
     if (spawnTimer <= 0) {
       spawnTraffic();
-      spawnTimer = Math.max(0.55, 1.25 - elapsed * 0.012);
+      spawnTimer = Math.max(0.42, level.spawnBase - elapsed * 0.012);
     }
 
     const distanceToTarget = car.targetX - car.x;
@@ -175,14 +219,19 @@
       Math.min(road.right - vehicleHalfWidth, car.targetX),
     );
 
-    const desiredCameraX = car.x - world.width / 2 + car.velocityX * 0.16;
-    const desiredCameraY = car.y - world.height * 0.84;
-    camera.x +=
-      (Math.max(-cameraBounds.horizontal, Math.min(cameraBounds.horizontal, desiredCameraX)) - camera.x) *
-      Math.min(1, delta * 5.5);
-    camera.y +=
-      (Math.max(-cameraBounds.vertical, Math.min(cameraBounds.vertical, desiredCameraY)) - camera.y) *
-      Math.min(1, delta * 4.5);
+    if (cameraEnabled) {
+      const desiredCameraX = car.x - world.width / 2 + car.velocityX * 0.16;
+      const desiredCameraY = car.y - world.height * 0.84;
+      camera.x +=
+        (Math.max(-cameraBounds.horizontal, Math.min(cameraBounds.horizontal, desiredCameraX)) - camera.x) *
+        Math.min(1, delta * 5.5);
+      camera.y +=
+        (Math.max(-cameraBounds.vertical, Math.min(cameraBounds.vertical, desiredCameraY)) - camera.y) *
+        Math.min(1, delta * 4.5);
+    } else {
+      camera.x += (0 - camera.x) * Math.min(1, delta * 7);
+      camera.y += (0 - camera.y) * Math.min(1, delta * 7);
+    }
 
     car.steeringAngle += ((car.velocityX / 330) * 0.22 - car.steeringAngle) * Math.min(1, delta * 10);
     car.thrust += ((Math.abs(car.velocityX) / 330) * 0.55 - car.thrust) * Math.min(1, delta * 8);
@@ -226,7 +275,7 @@
     context.save();
     context.translate(x, y);
     context.scale(scale, scale);
-    context.shadowBlur = 24;
+    context.shadowBlur = effectsEnabled ? 24 : 0;
     context.shadowColor = `hsl(${hue} 100% 62%)`;
 
     const gradient = context.createLinearGradient(-22, -48, 24, 48);
@@ -268,7 +317,7 @@
     context.fillRect(world.width - 170, 0, 170, world.height);
 
     context.fillStyle = "#35dfff";
-    context.shadowBlur = 16;
+    context.shadowBlur = effectsEnabled ? 16 : 0;
     context.shadowColor = "#35dfff";
     context.fillRect(12, 0, 4, world.height);
     context.fillRect(world.width - 16, 0, 4, world.height);
@@ -305,7 +354,7 @@
     context.fillRect(road.left, 0, road.width, world.height);
 
     context.fillStyle = "#91efff";
-    context.shadowBlur = 18;
+    context.shadowBlur = effectsEnabled ? 18 : 0;
     context.shadowColor = "#58eaff";
     context.fillRect(road.left - 7, 0, 7, world.height);
     context.fillRect(road.right, 0, 7, world.height);
@@ -355,7 +404,7 @@
     context.fill();
 
     context.save();
-    context.shadowBlur = 18 + car.thrust * 22;
+    context.shadowBlur = effectsEnabled ? 18 + car.thrust * 22 : 0;
     context.shadowColor = "#55efff";
     context.fillStyle = "#55efffaa";
     context.beginPath();
@@ -386,7 +435,7 @@
 
     context.strokeStyle = "#aafaff";
     context.lineWidth = 2;
-    context.shadowBlur = 10;
+    context.shadowBlur = effectsEnabled ? 10 : 0;
     context.shadowColor = "#55efff";
     context.stroke();
     context.shadowBlur = 0;
@@ -410,7 +459,7 @@
     context.fillRect(-25, 20, 7, 12);
     context.fillRect(18, 20, 7, 12);
     context.fillStyle = "#55efff";
-    context.shadowBlur = 12;
+    context.shadowBlur = effectsEnabled ? 12 : 0;
     context.shadowColor = "#55efff";
     context.fillRect(-24, 42, 48, 4);
     context.restore();
@@ -468,6 +517,31 @@
       moveCar(button.dataset.direction === "left" ? -1 : 1);
     };
     button.addEventListener("pointerdown", move);
+  });
+
+  document.querySelectorAll(".menu-button").forEach((button) => {
+    button.addEventListener("click", () => showMenuView(button.dataset.menu));
+  });
+
+  document.querySelectorAll(".menu-back").forEach((button) => {
+    button.addEventListener("click", () => showMenuView("mainMenu"));
+  });
+
+  document.querySelectorAll(".level-card").forEach((button) => {
+    button.addEventListener("click", () => {
+      selectedLevel = button.dataset.level;
+      writeSetting("vehicleRunLevel", selectedLevel);
+      updateSelectedLevel();
+      showMenuView("mainMenu");
+    });
+  });
+
+  cameraSetting.addEventListener("change", () => {
+    cameraEnabled = cameraSetting.checked;
+  });
+
+  effectsSetting.addEventListener("change", () => {
+    effectsEnabled = effectsSetting.checked;
   });
 
   startButton.addEventListener("click", startGame);

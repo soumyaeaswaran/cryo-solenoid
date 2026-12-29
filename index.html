@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Phase 2 futuristic frozen storage vehicle game."
+      content="Phase 5 futuristic frozen storage vehicle game."
     />
     <title>Cryo Solenoid - Vehicle Run</title>
     <link rel="stylesheet" href="css/styles.css" />
@@ -14,7 +14,7 @@
     <main class="game-shell">
       <header class="game-header">
         <div>
-          <p class="eyebrow">PHASE 4 · CAMERA SYSTEM</p>
+          <p class="eyebrow">PHASE 5 · MAIN MENU</p>
           <h1>Vehicle Run</h1>
         </div>
         <button id="pauseButton" class="button button--secondary" type="button">
@@ -28,11 +28,62 @@
         </canvas>
 
         <div id="startOverlay" class="overlay">
-          <div class="overlay__card">
-            <p class="eyebrow">CRYO CIRCUIT</p>
-            <h2>Ready to drive?</h2>
-            <p>Dodge the traffic and keep the run alive.</p>
-            <button id="startButton" class="button" type="button">Start run</button>
+          <div class="menu-card">
+            <div id="mainMenu" class="menu-view">
+              <p class="eyebrow">CRYO CIRCUIT</p>
+              <h2>Frozen Storage Run</h2>
+              <p class="menu-subtitle">Command a futuristic vehicle through the cryo sector.</p>
+              <div class="menu-actions">
+                <button id="startButton" class="button" type="button">Start run</button>
+                <button class="button button--secondary menu-button" data-menu="levelsMenu" type="button">Levels</button>
+                <button class="button button--secondary menu-button" data-menu="instructionsMenu" type="button">Instructions</button>
+                <button class="button button--secondary menu-button" data-menu="settingsMenu" type="button">Settings</button>
+              </div>
+              <p id="selectedLevelText" class="menu-selection">Selected: Standard Circuit</p>
+            </div>
+
+            <div id="levelsMenu" class="menu-view menu-view--hidden">
+              <p class="eyebrow">SELECT CIRCUIT</p>
+              <h2>Levels</h2>
+              <div class="level-grid">
+                <button class="level-card" data-level="standard" type="button">
+                  <strong>Standard</strong><span>Balanced traffic and speed</span>
+                </button>
+                <button class="level-card" data-level="rapid" type="button">
+                  <strong>Rapid</strong><span>Faster traffic and tighter timing</span>
+                </button>
+                <button class="level-card" data-level="extreme" type="button">
+                  <strong>Extreme</strong><span>Maximum speed and density</span>
+                </button>
+              </div>
+              <button class="button button--secondary menu-back" type="button">Back</button>
+            </div>
+
+            <div id="instructionsMenu" class="menu-view menu-view--hidden">
+              <p class="eyebrow">DRIVER BRIEFING</p>
+              <h2>Instructions</h2>
+              <ul class="instruction-list">
+                <li>Use <strong>← / →</strong> or <strong>A / D</strong> to steer.</li>
+                <li>Use on-screen arrows for touch controls.</li>
+                <li>Press <strong>Space</strong> or Pause to pause the run.</li>
+                <li>Dodge traffic and survive for a higher score.</li>
+              </ul>
+              <button class="button button--secondary menu-back" type="button">Back</button>
+            </div>
+
+            <div id="settingsMenu" class="menu-view menu-view--hidden">
+              <p class="eyebrow">SYSTEM OPTIONS</p>
+              <h2>Settings</h2>
+              <label class="setting-row">
+                <span><strong>Camera follow</strong><small>Smooth vehicle tracking</small></span>
+                <input id="cameraSetting" type="checkbox" checked />
+              </label>
+              <label class="setting-row">
+                <span><strong>Visual effects</strong><small>Glows and frozen atmosphere</small></span>
+                <input id="effectsSetting" type="checkbox" checked />
+              </label>
+              <button class="button button--secondary menu-back" type="button">Back</button>
+            </div>
           </div>
         </div>
 
