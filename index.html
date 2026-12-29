@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Phase 9 timed colour barrier game."
+      content="Phase 10 ice obstacle vehicle game."
     />
     <title>Cryo Solenoid - Vehicle Run</title>
     <link rel="stylesheet" href="css/styles.css" />
@@ -14,7 +14,7 @@
     <main class="game-shell">
       <header class="game-header">
         <div>
-          <p class="eyebrow">PHASE 9 · COLOUR BARRIERS</p>
+          <p class="eyebrow">PHASE 10 · ICE OBSTACLES</p>
           <h1>Vehicle Run</h1>
         </div>
         <button id="pauseButton" class="button button--secondary" type="button">
@@ -69,6 +69,7 @@
                 <li>Pulse nearby solenoid machines to activate their magnetic cores.</li>
                 <li>Activate solenoids in the displayed sequence to open the pin-lock gate.</li>
                 <li>Pass barriers only while their matching colour gate is open.</li>
+                <li>Break ice with the magnetic pulse and dodge moving obstacles.</li>
                 <li>Use the <strong>Pause</strong> button to pause the run.</li>
                 <li>Dodge traffic and survive for a higher score.</li>
               </ul>
@@ -120,6 +121,10 @@
           <div class="hud__item pin-status">
             <span>Pin sequence</span>
             <strong id="pinStatus">A → B</strong>
+          </div>
+          <div class="hud__item damage-status">
+            <span>Hull integrity</span>
+            <strong id="damageStatus">100%</strong>
           </div>
         </div>
       </section>

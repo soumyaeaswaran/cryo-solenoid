@@ -10,6 +10,8 @@
   const pulseStatusContainer = pulseStatus.closest(".pulse-status");
   const pinStatus = document.getElementById("pinStatus");
   const pinStatusContainer = pinStatus.closest(".pin-status");
+  const damageStatus = document.getElementById("damageStatus");
+  const damageStatusContainer = damageStatus.closest(".damage-status");
   const startOverlay = document.getElementById("startOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const finalScore = document.getElementById("finalScore");
@@ -37,6 +39,8 @@
   };
 
   const traffic = [];
+  const iceObstacles = [];
+  const impactEffects = [];
   const solenoids = [
     { id: "A", x: 242, y: 155, activated: false, activationTime: 0, radius: 34 },
     { id: "B", x: 658, y: 310, activated: false, activationTime: 0, radius: 34 },
@@ -58,6 +62,7 @@
   let speed = 310;
   let elapsed = 0;
   let roadOffset = 0;
+  let obstacleTimer = 0;
   const pulse = {
     activeTime: 0,
     cooldownRemaining: 0,
@@ -148,6 +153,7 @@
     car.velocityX = 0;
     car.steeringAngle = 0;
     car.thrust = 0;
+    car.damage = 100;
     camera.x = 0;
     camera.y = 0;
     score = 0;
@@ -169,10 +175,15 @@
     barriers.forEach((barrier) => {
       barrier.open = false;
     });
+    iceObstacles.length = 0;
+    impactEffects.length = 0;
+    obstacleTimer = 1.2;
     pulseStatus.textContent = "Ready";
     pulseStatusContainer.classList.remove("is-cooling");
     pinStatus.textContent = "A → B";
     pinStatusContainer.classList.remove("is-open");
+    damageStatus.textContent = "100%";
+    damageStatusContainer.classList.remove("is-damaged", "is-critical");
     updateHud();
   }
 
@@ -223,6 +234,15 @@
     pulse.activeTime = pulse.duration;
     pulse.cooldownRemaining = pulse.cooldown;
     pulse.radius = 12;
+    iceObstacles.forEach((obstacle) => {
+      const distance = Math.hypot(obstacle.x - car.x, obstacle.y - car.y);
+      if (distance < 330 && obstacle.breakable && !obstacle.broken) {
+        obstacle.broken = true;
+        obstacle.breakTimer = 0.8;
+        score += 25;
+        createImpact(obstacle.x, obstacle.y, "#aafaff", 16);
+      }
+    });
     solenoids.forEach((machine) => {
       const distance = Math.hypot(machine.x - car.x, machine.y - car.y);
       if (distance <= pulse.radius + 300) {
@@ -253,6 +273,47 @@
     });
   }
 
+  function spawnIceObstacle() {
+    const lane = lanes[Math.floor(Math.random() * lanes.length)];
+    const moving = Math.random() > 0.45;
+    iceObstacles.push({
+      x: lane,
+      y: -90,
+      width: 54,
+      height: 54,
+      breakable: true,
+      broken: false,
+      breakTimer: 0,
+      moving,
+      drift: moving ? (Math.random() > 0.5 ? 1 : -1) * (35 + Math.random() * 25) : 0,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  function createImpact(x, y, color, count) {
+    for (let index = 0; index < count; index += 1) {
+      const angle = (Math.PI * 2 * index) / count;
+      impactEffects.push({
+        x,
+        y,
+        vx: Math.cos(angle) * (45 + Math.random() * 110),
+        vy: Math.sin(angle) * (45 + Math.random() * 110),
+        life: 0.45 + Math.random() * 0.35,
+        color,
+        size: 2 + Math.random() * 4,
+      });
+    }
+  }
+
+  function applyDamage(amount) {
+    car.damage = Math.max(0, car.damage - amount);
+    createImpact(car.x, car.y, "#55efff", 12);
+    damageStatus.textContent = `${car.damage}%`;
+    damageStatusContainer.classList.toggle("is-damaged", car.damage > 0 && car.damage <= 60);
+    damageStatusContainer.classList.toggle("is-critical", car.damage <= 25);
+    if (car.damage <= 0) endGame();
+  }
+
   function update(delta) {
     elapsed += delta;
     score = Math.floor(elapsed * 12);
@@ -260,15 +321,20 @@
     speed = Math.min(760, level.baseSpeed + elapsed * level.speedGain);
     roadOffset = (roadOffset + speed * delta) % 80;
     spawnTimer -= delta;
+    obstacleTimer -= delta;
+    if (obstacleTimer <= 0) {
+      spawnIceObstacle();
+      obstacleTimer = Math.max(1.6, 3.4 - elapsed * 0.025);
+    }
+    if (pulse.activeTime > 0) {
+      pulse.radius += delta * 520;
+    }
     barriers.forEach((barrier) => {
       const cycle = barrier.openDuration + barrier.closedDuration;
       const cycleTime = (elapsed + barrier.phase) % cycle;
       barrier.open = cycleTime < barrier.openDuration;
     });
-    if (pulse.activeTime > 0) {
-      pulse.activeTime = Math.max(0, pulse.activeTime - delta);
-      pulse.radius += delta * 520;
-    }
+    if (pulse.activeTime > 0) pulse.activeTime = Math.max(0, pulse.activeTime - delta);
     if (pulse.cooldownRemaining > 0) {
       pulse.cooldownRemaining = Math.max(0, pulse.cooldownRemaining - delta);
     }
@@ -324,6 +390,39 @@
 
     car.steeringAngle += ((car.velocityX / 330) * 0.22 - car.steeringAngle) * Math.min(1, delta * 10);
     car.thrust += ((Math.abs(car.velocityX) / 330) * 0.55 - car.thrust) * Math.min(1, delta * 8);
+
+    for (let index = iceObstacles.length - 1; index >= 0; index -= 1) {
+      const obstacle = iceObstacles[index];
+      obstacle.y += speed * 0.72 * delta;
+      if (obstacle.moving) {
+        obstacle.x += obstacle.drift * delta;
+        obstacle.x += Math.sin(elapsed * 2.4 + obstacle.phase) * 18 * delta;
+        obstacle.x = Math.max(road.left + obstacle.width / 2, Math.min(road.right - obstacle.width / 2, obstacle.x));
+      }
+      if (obstacle.breakTimer > 0) {
+        obstacle.breakTimer -= delta;
+        if (obstacle.breakTimer <= 0) {
+          iceObstacles.splice(index, 1);
+        }
+        continue;
+      }
+      if (!obstacle.broken && collides(car, obstacle)) {
+        obstacle.broken = true;
+        obstacle.breakTimer = 0.45;
+        applyDamage(25);
+        if (gameState !== "running") return;
+      }
+      if (obstacle.y > world.height + 100) iceObstacles.splice(index, 1);
+    }
+
+    for (let index = impactEffects.length - 1; index >= 0; index -= 1) {
+      const particle = impactEffects[index];
+      particle.x += particle.vx * delta;
+      particle.y += particle.vy * delta;
+      particle.vy += 110 * delta;
+      particle.life -= delta;
+      if (particle.life <= 0) impactEffects.splice(index, 1);
+    }
 
     for (let index = traffic.length - 1; index >= 0; index -= 1) {
       const vehicle = traffic[index];
@@ -709,6 +808,63 @@
     context.restore();
   }
 
+  function drawIceObstacle(obstacle) {
+    if (obstacle.broken) {
+      context.save();
+      context.translate(obstacle.x, obstacle.y);
+      context.fillStyle = "#bdf8ff";
+      context.globalAlpha = Math.min(1, obstacle.breakTimer * 2);
+      for (let index = 0; index < 7; index += 1) {
+        context.save();
+        context.rotate((Math.PI * 2 * index) / 7);
+        context.fillRect(8, -3, 18 + (index % 3) * 5, 6);
+        context.restore();
+      }
+      context.restore();
+      return;
+    }
+
+    context.save();
+    context.translate(obstacle.x, obstacle.y);
+    context.shadowBlur = effectsEnabled ? 16 : 0;
+    context.shadowColor = "#aafaff";
+    context.fillStyle = "#79dff4";
+    context.strokeStyle = "#d5fcff";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(0, -29);
+    context.lineTo(25, -8);
+    context.lineTo(17, 25);
+    context.lineTo(-18, 25);
+    context.lineTo(-26, -8);
+    context.closePath();
+    context.fill();
+    context.stroke();
+    context.shadowBlur = 0;
+    context.strokeStyle = "#efffff99";
+    context.beginPath();
+    context.moveTo(0, -29);
+    context.lineTo(-2, 25);
+    context.moveTo(-26, -8);
+    context.lineTo(25, -8);
+    context.stroke();
+    context.restore();
+  }
+
+  function drawImpactEffects() {
+    impactEffects.forEach((particle) => {
+      context.save();
+      context.globalAlpha = Math.max(0, particle.life * 1.5);
+      context.fillStyle = particle.color;
+      context.shadowBlur = effectsEnabled ? 10 : 0;
+      context.shadowColor = particle.color;
+      context.beginPath();
+      context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    });
+  }
+
   function draw() {
     context.fillStyle = "#020811";
     context.fillRect(0, 0, world.width, world.height);
@@ -719,8 +875,10 @@
     drawBarriers();
     solenoids.forEach(drawSolenoid);
     traffic.forEach((vehicle) => drawCar(vehicle, vehicle.color, "#152536"));
+    iceObstacles.forEach(drawIceObstacle);
     drawFuturisticVehicle();
     drawMagneticPulse();
+    drawImpactEffects();
     context.restore();
   }
 

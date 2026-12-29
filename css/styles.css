@@ -138,6 +138,18 @@ canvas {
   color: #80ffcb;
 }
 
+.damage-status strong {
+  color: #80ffcb;
+}
+
+.damage-status.is-damaged strong {
+  color: #ffc857;
+}
+
+.damage-status.is-critical strong {
+  color: #ff6b7a;
+}
+
 .overlay {
   position: absolute;
   inset: 0;
