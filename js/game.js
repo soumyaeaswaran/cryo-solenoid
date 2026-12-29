@@ -44,8 +44,10 @@
   const solenoids = [
     { id: "A", x: 242, y: 155, activated: false, activationTime: 0, radius: 34 },
     { id: "B", x: 658, y: 310, activated: false, activationTime: 0, radius: 34 },
+    { id: "C", x: 450, y: 238, activated: false, activationTime: 0, radius: 34 },
   ];
   const pinSequence = ["A", "B"];
+  const magneticChamberSequence = ["A", "C", "B"];
   const pinGate = { open: false, progress: 0, resetTimer: 0 };
   const barriers = [
     { color: "red", hex: "#ff5264", y: -400, openDuration: 2.1, closedDuration: 3.2, phase: 0 },
@@ -90,6 +92,13 @@
     baseSpeed: 350,
     speedGain: 6,
     spawnBase: 1.05,
+  };
+  const magneticChamber = {
+    name: "Magnetic Chamber",
+    targetScore: 1000,
+    baseSpeed: 330,
+    speedGain: 5,
+    spawnBase: 1.18,
   };
   let selectedLevel = readSetting("vehicleRunLevel", "standard");
   let cameraEnabled = cameraSetting.checked;
@@ -136,7 +145,9 @@
         ? "Selected: Frozen Entry"
         : selectedLevel === "rapid"
           ? "Selected: Chroma Timing"
-          : `Selected: ${level.name}`;
+          : selectedLevel === "extreme"
+            ? "Selected: Magnetic Chamber"
+            : `Selected: ${level.name}`;
     document.querySelectorAll(".level-card").forEach((card) => {
       card.classList.toggle("is-selected", card.dataset.level === selectedLevel);
     });
@@ -191,6 +202,7 @@
     pinGate.open = false;
     pinGate.progress = 0;
     pinGate.resetTimer = 0;
+    pinSequence.splice(0, pinSequence.length, ...(selectedLevel === "extreme" ? magneticChamberSequence : ["A", "B"]));
     barriers.forEach((barrier) => {
       barrier.open = false;
     });
@@ -199,7 +211,7 @@
     obstacleTimer = 1.2;
     pulseStatus.textContent = "Ready";
     pulseStatusContainer.classList.remove("is-cooling");
-    pinStatus.textContent = "A → B";
+    pinStatus.textContent = pinSequence.join(" → ");
     pinStatusContainer.classList.remove("is-open");
     damageStatus.textContent = "100%";
     damageStatusContainer.classList.remove("is-damaged", "is-critical");
@@ -223,6 +235,17 @@
     best = Math.max(best, score);
     writeBestScore(best);
     finalScore.textContent = "Chroma Timing cleared";
+    bestScore.textContent = `Score: ${score} · Best: ${best}`;
+    bestValue.textContent = best;
+    gameOverOverlay.classList.remove("overlay--hidden");
+  }
+
+  function completeMagneticChamber() {
+    if (gameState !== "running" || selectedLevel !== "extreme" || score < magneticChamber.targetScore) return;
+    gameState = "complete";
+    best = Math.max(best, score);
+    writeBestScore(best);
+    finalScore.textContent = "Magnetic Chamber cleared";
     bestScore.textContent = `Score: ${score} · Best: ${best}`;
     bestValue.textContent = best;
     gameOverOverlay.classList.remove("overlay--hidden");
@@ -360,7 +383,13 @@
     score = Math.floor(elapsed * 12);
     const level = levelConfig[selectedLevel];
     const activeLevel =
-      selectedLevel === "standard" ? frozenEntry : selectedLevel === "rapid" ? chromaTiming : level;
+      selectedLevel === "standard"
+        ? frozenEntry
+        : selectedLevel === "rapid"
+          ? chromaTiming
+          : selectedLevel === "extreme"
+            ? magneticChamber
+            : level;
     speed = Math.min(760, activeLevel.baseSpeed + elapsed * activeLevel.speedGain);
     roadOffset = (roadOffset + speed * delta) % 80;
     spawnTimer -= delta;
@@ -512,6 +541,7 @@
     updateHud();
     completeFrozenEntry();
     completeChromaTiming();
+    completeMagneticChamber();
   }
 
   function updatePinSequence(solenoidId) {
