@@ -77,6 +77,13 @@
     rapid: { name: "Rapid Circuit", baseSpeed: 390, speedGain: 7, spawnBase: 0.95 },
     extreme: { name: "Extreme Circuit", baseSpeed: 470, speedGain: 9, spawnBase: 0.72 },
   };
+  const frozenEntry = {
+    name: "Frozen Entry",
+    targetScore: 500,
+    baseSpeed: 280,
+    speedGain: 4,
+    spawnBase: 1.45,
+  };
   let selectedLevel = readSetting("vehicleRunLevel", "standard");
   let cameraEnabled = cameraSetting.checked;
   let effectsEnabled = effectsSetting.checked;
@@ -117,7 +124,8 @@
   function updateSelectedLevel() {
     const level = levelConfig[selectedLevel] || levelConfig.standard;
     selectedLevel = levelConfig[selectedLevel] ? selectedLevel : "standard";
-    selectedLevelText.textContent = `Selected: ${level.name}`;
+    selectedLevelText.textContent =
+      selectedLevel === "standard" ? "Selected: Frozen Entry" : `Selected: ${level.name}`;
     document.querySelectorAll(".level-card").forEach((card) => {
       card.classList.toggle("is-selected", card.dataset.level === selectedLevel);
     });
@@ -185,6 +193,17 @@
     damageStatus.textContent = "100%";
     damageStatusContainer.classList.remove("is-damaged", "is-critical");
     updateHud();
+  }
+
+  function completeFrozenEntry() {
+    if (gameState !== "running" || selectedLevel !== "standard" || score < frozenEntry.targetScore) return;
+    gameState = "complete";
+    best = Math.max(best, score);
+    writeBestScore(best);
+    finalScore.textContent = "Frozen Entry cleared";
+    bestScore.textContent = `Score: ${score} · Best: ${best}`;
+    bestValue.textContent = best;
+    gameOverOverlay.classList.remove("overlay--hidden");
   }
 
   function startGame() {
@@ -318,7 +337,8 @@
     elapsed += delta;
     score = Math.floor(elapsed * 12);
     const level = levelConfig[selectedLevel];
-    speed = Math.min(760, level.baseSpeed + elapsed * level.speedGain);
+    const activeLevel = selectedLevel === "standard" ? frozenEntry : level;
+    speed = Math.min(760, activeLevel.baseSpeed + elapsed * activeLevel.speedGain);
     roadOffset = (roadOffset + speed * delta) % 80;
     spawnTimer -= delta;
     obstacleTimer -= delta;
@@ -356,7 +376,7 @@
 
     if (spawnTimer <= 0) {
       spawnTraffic();
-      spawnTimer = Math.max(0.42, level.spawnBase - elapsed * 0.012);
+      spawnTimer = Math.max(0.42, activeLevel.spawnBase - elapsed * 0.012);
     }
 
     const distanceToTarget = car.targetX - car.x;
@@ -457,6 +477,7 @@
     }
 
     updateHud();
+    completeFrozenEntry();
   }
 
   function updatePinSequence(solenoidId) {
