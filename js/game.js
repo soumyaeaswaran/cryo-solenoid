@@ -48,6 +48,7 @@
   ];
   const pinSequence = ["A", "B"];
   const magneticChamberSequence = ["A", "C", "B"];
+  const dangerousIceSequence = ["C", "A", "B", "C"];
   const pinGate = { open: false, progress: 0, resetTimer: 0 };
   const barriers = [
     { color: "red", hex: "#ff5264", y: -400, openDuration: 2.1, closedDuration: 3.2, phase: 0 },
@@ -78,6 +79,7 @@
     standard: { name: "Standard Circuit", baseSpeed: 310, speedGain: 5, spawnBase: 1.25 },
     rapid: { name: "Rapid Circuit", baseSpeed: 390, speedGain: 7, spawnBase: 0.95 },
     extreme: { name: "Extreme Circuit", baseSpeed: 470, speedGain: 9, spawnBase: 0.72 },
+    dangerous: { name: "Dangerous Ice", baseSpeed: 390, speedGain: 7, spawnBase: 0.88 },
   };
   const frozenEntry = {
     name: "Frozen Entry",
@@ -99,6 +101,13 @@
     baseSpeed: 330,
     speedGain: 5,
     spawnBase: 1.18,
+  };
+  const dangerousIce = {
+    name: "Dangerous Ice",
+    targetScore: 1300,
+    baseSpeed: 390,
+    speedGain: 7,
+    spawnBase: 0.88,
   };
   let selectedLevel = readSetting("vehicleRunLevel", "standard");
   let cameraEnabled = cameraSetting.checked;
@@ -147,7 +156,9 @@
           ? "Selected: Chroma Timing"
           : selectedLevel === "extreme"
             ? "Selected: Magnetic Chamber"
-            : `Selected: ${level.name}`;
+            : selectedLevel === "dangerous"
+              ? "Selected: Dangerous Ice"
+              : `Selected: ${level.name}`;
     document.querySelectorAll(".level-card").forEach((card) => {
       card.classList.toggle("is-selected", card.dataset.level === selectedLevel);
     });
@@ -202,7 +213,15 @@
     pinGate.open = false;
     pinGate.progress = 0;
     pinGate.resetTimer = 0;
-    pinSequence.splice(0, pinSequence.length, ...(selectedLevel === "extreme" ? magneticChamberSequence : ["A", "B"]));
+    pinSequence.splice(
+      0,
+      pinSequence.length,
+      ...(selectedLevel === "dangerous"
+        ? dangerousIceSequence
+        : selectedLevel === "extreme"
+          ? magneticChamberSequence
+          : ["A", "B"]),
+    );
     barriers.forEach((barrier) => {
       barrier.open = false;
     });
@@ -246,6 +265,17 @@
     best = Math.max(best, score);
     writeBestScore(best);
     finalScore.textContent = "Magnetic Chamber cleared";
+    bestScore.textContent = `Score: ${score} · Best: ${best}`;
+    bestValue.textContent = best;
+    gameOverOverlay.classList.remove("overlay--hidden");
+  }
+
+  function completeDangerousIce() {
+    if (gameState !== "running" || selectedLevel !== "dangerous" || score < dangerousIce.targetScore) return;
+    gameState = "complete";
+    best = Math.max(best, score);
+    writeBestScore(best);
+    finalScore.textContent = "Dangerous Ice cleared";
     bestScore.textContent = `Score: ${score} · Best: ${best}`;
     bestValue.textContent = best;
     gameOverOverlay.classList.remove("overlay--hidden");
@@ -339,7 +369,7 @@
 
   function spawnIceObstacle() {
     const lane = lanes[Math.floor(Math.random() * lanes.length)];
-    const moving = Math.random() > 0.45;
+    const moving = selectedLevel === "dangerous" ? true : Math.random() > 0.45;
     iceObstacles.push({
       x: lane,
       y: -90,
@@ -349,7 +379,10 @@
       broken: false,
       breakTimer: 0,
       moving,
-      drift: moving ? (Math.random() > 0.5 ? 1 : -1) * (35 + Math.random() * 25) : 0,
+      drift: moving
+        ? (Math.random() > 0.5 ? 1 : -1) *
+          (selectedLevel === "dangerous" ? 75 + Math.random() * 45 : 35 + Math.random() * 25)
+        : 0,
       phase: Math.random() * Math.PI * 2,
     });
   }
@@ -389,14 +422,19 @@
           ? chromaTiming
           : selectedLevel === "extreme"
             ? magneticChamber
-            : level;
+            : selectedLevel === "dangerous"
+              ? dangerousIce
+              : level;
     speed = Math.min(760, activeLevel.baseSpeed + elapsed * activeLevel.speedGain);
     roadOffset = (roadOffset + speed * delta) % 80;
     spawnTimer -= delta;
     obstacleTimer -= delta;
     if (obstacleTimer <= 0) {
       spawnIceObstacle();
-      obstacleTimer = Math.max(1.6, 3.4 - elapsed * 0.025);
+      obstacleTimer =
+        selectedLevel === "dangerous"
+          ? Math.max(0.75, 1.8 - elapsed * 0.018)
+          : Math.max(1.6, 3.4 - elapsed * 0.025);
     }
     if (pulse.activeTime > 0) {
       pulse.radius += delta * 520;
@@ -477,7 +515,7 @@
       const obstacle = iceObstacles[index];
       obstacle.y += speed * 0.72 * delta;
       if (obstacle.moving) {
-        obstacle.x += obstacle.drift * delta;
+        obstacle.x += obstacle.drift * delta * (selectedLevel === "dangerous" ? 1.8 : 1);
         obstacle.x += Math.sin(elapsed * 2.4 + obstacle.phase) * 18 * delta;
         obstacle.x = Math.max(road.left + obstacle.width / 2, Math.min(road.right - obstacle.width / 2, obstacle.x));
       }
@@ -542,6 +580,7 @@
     completeFrozenEntry();
     completeChromaTiming();
     completeMagneticChamber();
+    completeDangerousIce();
   }
 
   function updatePinSequence(solenoidId) {
