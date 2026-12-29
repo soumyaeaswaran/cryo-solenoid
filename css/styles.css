@@ -150,6 +150,19 @@ canvas {
   color: #ff6b7a;
 }
 
+.timer-status strong {
+  color: #c4ffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.reward-status {
+  border-color: #ffc85766;
+}
+
+.reward-status strong {
+  color: #ffc857;
+}
+
 .overlay {
   position: absolute;
   inset: 0;

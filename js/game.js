@@ -12,6 +12,8 @@
   const pinStatusContainer = pinStatus.closest(".pin-status");
   const damageStatus = document.getElementById("damageStatus");
   const damageStatusContainer = damageStatus.closest(".damage-status");
+  const timerStatus = document.getElementById("timerStatus");
+  const rewardStatus = document.getElementById("rewardStatus");
   const startOverlay = document.getElementById("startOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const finalScore = document.getElementById("finalScore");
@@ -41,6 +43,7 @@
   const traffic = [];
   const iceObstacles = [];
   const impactEffects = [];
+  const healthCoins = [];
   const solenoids = [
     { id: "A", x: 242, y: 155, activated: false, activationTime: 0, radius: 34 },
     { id: "B", x: 658, y: 310, activated: false, activationTime: 0, radius: 34 },
@@ -61,12 +64,16 @@
   let lastTime = 0;
   let spawnTimer = 0;
   let score = 0;
+  let bonusScore = 0;
   let best = readBestScore();
   let gameState = "ready";
   let speed = 310;
   let elapsed = 0;
   let roadOffset = 0;
   let obstacleTimer = 0;
+  let coinTimer = 0;
+  let levelReward = 0;
+  let awardedReward = false;
   const pulse = {
     activeTime: 0,
     cooldownRemaining: 0,
@@ -209,6 +216,7 @@
     camera.x = 0;
     camera.y = 0;
     score = 0;
+    bonusScore = 0;
     elapsed = 0;
     speed = levelConfig[selectedLevel].baseSpeed;
     spawnTimer = 0.35;
@@ -240,18 +248,59 @@
     });
     iceObstacles.length = 0;
     impactEffects.length = 0;
+    healthCoins.length = 0;
     obstacleTimer = 1.2;
+    coinTimer = 2.4;
+    levelReward = 0;
+    awardedReward = false;
     pulseStatus.textContent = "Ready";
     pulseStatusContainer.classList.remove("is-cooling");
     pinStatus.textContent = pinSequence.join(" → ");
     pinStatusContainer.classList.remove("is-open");
     damageStatus.textContent = "100%";
     damageStatusContainer.classList.remove("is-damaged", "is-critical");
+    timerStatus.textContent = "00:00";
+    rewardStatus.textContent = "0";
     updateHud();
+  }
+
+  function formatTime(totalSeconds) {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = Math.floor(totalSeconds % 60);
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+
+  function spawnHealthCoin() {
+    const lane = lanes[Math.floor(Math.random() * lanes.length)];
+    healthCoins.push({
+      x: lane,
+      y: -35,
+      radius: 14,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  function awardLevelReward() {
+    if (awardedReward) return;
+    const target = getActiveLevelTarget();
+    const reward = Math.max(100, Math.floor(target / 5));
+    awardedReward = true;
+    levelReward = reward;
+    bonusScore += reward;
+    rewardStatus.textContent = reward;
+  }
+
+  function getActiveLevelTarget() {
+    if (selectedLevel === "standard") return frozenEntry.targetScore;
+    if (selectedLevel === "rapid") return chromaTiming.targetScore;
+    if (selectedLevel === "extreme") return magneticChamber.targetScore;
+    if (selectedLevel === "dangerous") return dangerousIce.targetScore;
+    return cryoCore.targetScore;
   }
 
   function completeFrozenEntry() {
     if (gameState !== "running" || selectedLevel !== "standard" || score < frozenEntry.targetScore) return;
+    awardLevelReward();
     gameState = "complete";
     best = Math.max(best, score);
     writeBestScore(best);
@@ -263,6 +312,7 @@
 
   function completeChromaTiming() {
     if (gameState !== "running" || selectedLevel !== "rapid" || score < chromaTiming.targetScore) return;
+    awardLevelReward();
     gameState = "complete";
     best = Math.max(best, score);
     writeBestScore(best);
@@ -274,6 +324,7 @@
 
   function completeMagneticChamber() {
     if (gameState !== "running" || selectedLevel !== "extreme" || score < magneticChamber.targetScore) return;
+    awardLevelReward();
     gameState = "complete";
     best = Math.max(best, score);
     writeBestScore(best);
@@ -285,6 +336,7 @@
 
   function completeDangerousIce() {
     if (gameState !== "running" || selectedLevel !== "dangerous" || score < dangerousIce.targetScore) return;
+    awardLevelReward();
     gameState = "complete";
     best = Math.max(best, score);
     writeBestScore(best);
@@ -296,6 +348,7 @@
 
   function completeCryoCore() {
     if (gameState !== "running" || selectedLevel !== "cryo" || score < cryoCore.targetScore) return;
+    awardLevelReward();
     gameState = "complete";
     best = Math.max(best, score);
     writeBestScore(best);
@@ -357,7 +410,7 @@
       if (distance < 330 && obstacle.breakable && !obstacle.broken) {
         obstacle.broken = true;
         obstacle.breakTimer = 0.8;
-        score += 25;
+        bonusScore += 25;
         createImpact(obstacle.x, obstacle.y, "#aafaff", 16);
       }
     });
@@ -366,7 +419,7 @@
       if (distance <= pulse.radius + 300) {
         machine.activated = true;
         machine.activationTime = 2.2;
-        score += 50;
+        bonusScore += 50;
         updatePinSequence(machine.id);
       }
     });
@@ -441,7 +494,7 @@
 
   function update(delta) {
     elapsed += delta;
-    score = Math.floor(elapsed * 12);
+    score = Math.floor(elapsed * 12) + bonusScore;
     const level = levelConfig[selectedLevel];
     const activeLevel =
       selectedLevel === "standard"
@@ -459,6 +512,8 @@
     roadOffset = (roadOffset + speed * delta) % 80;
     spawnTimer -= delta;
     obstacleTimer -= delta;
+    coinTimer -= delta;
+    timerStatus.textContent = formatTime(elapsed);
     if (obstacleTimer <= 0) {
       spawnIceObstacle();
       obstacleTimer =
@@ -467,6 +522,10 @@
           : selectedLevel === "dangerous"
           ? Math.max(0.75, 1.8 - elapsed * 0.018)
           : Math.max(1.6, 3.4 - elapsed * 0.025);
+    }
+    if (coinTimer <= 0) {
+      spawnHealthCoin();
+      coinTimer = Math.max(2.2, 4.2 - elapsed * 0.018);
     }
     if (pulse.activeTime > 0) {
       pulse.radius += delta * 520;
@@ -579,6 +638,24 @@
       if (particle.life <= 0) impactEffects.splice(index, 1);
     }
 
+    for (let index = healthCoins.length - 1; index >= 0; index -= 1) {
+      const coin = healthCoins[index];
+      coin.y += speed * 0.62 * delta;
+      coin.phase += delta * 4;
+
+      if (collides(car, { x: coin.x, y: coin.y, width: coin.radius * 2, height: coin.radius * 2 })) {
+        car.damage = Math.min(100, car.damage + 15);
+        bonusScore += 75;
+        damageStatus.textContent = `${car.damage}%`;
+        damageStatusContainer.classList.toggle("is-damaged", car.damage > 0 && car.damage <= 60);
+        damageStatusContainer.classList.toggle("is-critical", car.damage <= 25);
+        createImpact(coin.x, coin.y, "#80ffcb", 10);
+        healthCoins.splice(index, 1);
+        continue;
+      }
+      if (coin.y > world.height + 60) healthCoins.splice(index, 1);
+    }
+
     for (let index = traffic.length - 1; index >= 0; index -= 1) {
       const vehicle = traffic[index];
       vehicle.y += speed * delta;
@@ -633,7 +710,7 @@
         pinGate.open = true;
         pinGate.resetTimer = 0;
         pinStatusContainer.classList.add("is-open");
-        score += 250;
+        bonusScore += 250;
       }
     } else {
       pinGate.progress = 0;
@@ -1025,6 +1102,30 @@
     });
   }
 
+  function drawHealthCoins() {
+    healthCoins.forEach((coin) => {
+      context.save();
+      context.translate(coin.x, coin.y);
+      context.scale(1, 0.82 + Math.sin(coin.phase) * 0.18);
+      context.shadowBlur = effectsEnabled ? 18 : 0;
+      context.shadowColor = "#80ffcb";
+      context.fillStyle = "#80ffcb";
+      context.strokeStyle = "#efffff";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(0, 0, coin.radius, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.shadowBlur = 0;
+      context.fillStyle = "#0b4f53";
+      context.font = "700 14px system-ui";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText("+", 0, 0);
+      context.restore();
+    });
+  }
+
   function draw() {
     context.fillStyle = "#020811";
     context.fillRect(0, 0, world.width, world.height);
@@ -1039,6 +1140,7 @@
     drawFuturisticVehicle();
     drawMagneticPulse();
     drawImpactEffects();
+    drawHealthCoins();
     context.restore();
   }
 
